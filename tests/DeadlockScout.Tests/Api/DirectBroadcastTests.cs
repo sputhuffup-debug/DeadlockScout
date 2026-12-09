@@ -259,6 +259,20 @@ public class DirectBroadcastTests
     }
 
     [Fact]
+    public async Task Waiting_for_our_own_rate_limiter_does_not_spend_an_attempt()
+    {
+        int n = 0;
+        var api = new UrlApi(_ => ++n <= 2
+            ? Task.FromException<string>(new DeadlockScout.Api.Http.LocalRateLimitException(DeadlockScout.Api.Http.EndpointFamily.LiveUrl, TimeSpan.FromMinutes(9)))
+            : Task.FromResult("http://dist1-ord1.steamcontent.com/tv/99_1"));
+        var waits = new List<TimeSpan>();
+        var r = new BroadcastUrlResolver(api, new ScoutingServiceTests.MemoryCacheStub())
+        { MaxAttempts = 1, Delay = (t, _) => { waits.Add(t); return Task.CompletedTask; } };
+        Assert.Equal("http://dist1-ord1.steamcontent.com/tv/99_1", await r.ResolveAsync(99, default)); // one attempt allowed, yet it got there
+        Assert.Equal(new[] { TimeSpan.FromMinutes(9) + TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(9) + TimeSpan.FromSeconds(1) }, waits);
+    }
+
+    [Fact]
     public void Relay_is_read_over_https()
     {
         Assert.Equal("https://dist1-ord1.steamcontent.com/tv/99_1", DirectBroadcastStream.RelayUrl("http://dist1-ord1.steamcontent.com/tv/99_1"));

@@ -83,7 +83,10 @@ public sealed class RetryHandler : DelegatingHandler
             }
 
             bool serverError = response is { StatusCode: >= HttpStatusCode.InternalServerError } || transport is not null;
-            if (serverError && serverErrors < MaxServerErrorRetries)
+            // live/url allows a few requests an hour: three quick retries spent the whole hour's quota in 20 s on Dec 8.
+            // Its caller (BroadcastUrlResolver) retries with a long backoff instead (1.0.6).
+            int maxServerRetries = request.RequestUri is { } u && EndpointFamilies.Classify(u) == EndpointFamily.LiveUrl ? 0 : MaxServerErrorRetries;
+            if (serverError && serverErrors < maxServerRetries)
             {
                 serverErrors++;
                 var wait = Backoff(serverErrors);

@@ -49,6 +49,16 @@ public sealed class RateLimitedHandler : DelegatingHandler
         var family = EndpointFamilies.Classify(request.RequestUri!);
         var limiter = _registry.Get(family);
         var lease = limiter.AttemptAcquire(1);
+        if (!lease.IsAcquired && family == EndpointFamily.LiveUrl)
+        {
+            // live/url's bucket refills a token every quarter hour: a request queued here would only be killed by the
+            // 30 s HTTP timeout and look like a failed attempt (Dec 8). Say how long until the next token instead, so
+            // the caller can wait for it (1.0.6).
+            var wait = lease.TryGetMetadata(MetadataName.RetryAfter, out var after) ? after : LiveUrlRefill(limiterSize: 1);
+            lease.Dispose();
+            _log.LogWarning("{Family} rate limit reached; {Path} can be asked again in {Wait}", family, request.RequestUri!.AbsolutePath, wait);
+            throw new LocalRateLimitException(family, wait);
+        }
         if (!lease.IsAcquired)
         {
             // Say so: a request held here sends nothing, so without this line a long wait (live/url's bucket refills
@@ -66,6 +76,16 @@ public sealed class RateLimitedHandler : DelegatingHandler
             throw new HttpRequestException($"Rate limiter queue for {family} is full; request dropped.", null, System.Net.HttpStatusCode.TooManyRequests);
         return await base.SendAsync(request, ct).ConfigureAwait(false);
     }
+
+    private static TimeSpan LiveUrlRefill(int limiterSize) => TimeSpan.FromMinutes(15);
+}
+
+/// <summary>A request our own rate limiter held back without sending it, with how long until it may be asked again.</summary>
+public sealed class LocalRateLimitException(EndpointFamily family, TimeSpan retryAfter)
+    : HttpRequestException($"{family} rate limit reached; next request in {retryAfter:mm\\:ss}", null, System.Net.HttpStatusCode.TooManyRequests)
+{
+    public EndpointFamily Family { get; } = family;
+    public TimeSpan RetryAfter { get; } = retryAfter;
 }
 
 /// <summary>Process-wide token buckets, one per endpoint family, sized from settings and kept below the documented per-IP caps.</summary>
@@ -83,11 +103,13 @@ public sealed class RateLimiterRegistry : IDisposable
             [EndpointFamily.HeroStats] = PerMinute(limits.HeroStatsPerMin),
             [EndpointFamily.Metadata] = PerMinute(limits.MetadataPerMin),
             [EndpointFamily.Analytics] = PerMinute(limits.AnalyticsPerMin),
+            // A token back every 60/n minutes rather than all n at the top of the hour (1.0.6): spent in one bad minute,
+            // the bucket used to stay empty for up to an hour, longer than a match.
             [EndpointFamily.LiveUrl] = new TokenBucketRateLimiter(new()
             {
                 TokenLimit = Math.Max(1, limits.LiveUrlPerHour),
-                TokensPerPeriod = Math.Max(1, limits.LiveUrlPerHour),
-                ReplenishmentPeriod = TimeSpan.FromHours(1),
+                TokensPerPeriod = 1,
+                ReplenishmentPeriod = TimeSpan.FromMinutes(60.0 / Math.Max(1, limits.LiveUrlPerHour)),
                 QueueLimit = 4,
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 AutoReplenishment = true,

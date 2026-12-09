@@ -191,7 +191,9 @@ public sealed class MatchSession : IDisposable
 
     /// <summary>How often an empty roster (the broadcast never reached) starts the feed again, and how far apart.</summary>
     private const int RosterRetries = 3;
-    private static readonly TimeSpan RosterRetryDelay = TimeSpan.FromSeconds(60);
+    /// <remarks>1, 4 then 8 minutes (1.0.6): live/url's bucket gives a token back every 15 minutes, so the retries span
+    /// about 20 minutes of the match and at least one of them has a fresh token to spend.</remarks>
+    private static TimeSpan RosterRetryDelay(int retry) => TimeSpan.FromMinutes(retry switch { 1 => 1, 2 => 4, _ => 8 });
 
     private async Task RunAsync(MatchContext ctx, CancellationToken ct)
     {
@@ -206,14 +208,20 @@ public sealed class MatchSession : IDisposable
             _state.UrnInterval = TimeSpan.FromSeconds(Math.Max(0, objectives.UrnIntervalSeconds));
             _state.AssumedDelay = ctx.Spectating ? TimeSpan.Zero : TimeSpan.FromSeconds(Math.Max(0, timers.BroadcastDelaySeconds));
             if (_clockAnchor is { } anchor) _state.Clock.SetAnchor(anchor);
+            // Your own souls (OCR) need nothing from the broadcast: start them now, not after the roster, which can take
+            // minutes or never come (1.0.6: on Dec 8 deadlock-api could not reach Steam and OCR never started).
+            _state.UnspentThreshold = ctx.Spectating ? 0 : _settings.CurrentValue.Coaching.UnspentSouls;
+            _state.HauntedThreshold = ctx.Spectating ? 0 : _settings.CurrentValue.Coaching.HauntedSouls;
+            _state.Recap = new SoulsRecap(ctx.Spectating ? 0 : _settings.CurrentValue.Coaching.UnspentSouls);
+            var soulsTask = ctx.Spectating ? Task.CompletedTask : PumpSoulsAsync(ctx, ct);
             var roster = await _feed.WaitForRosterAsync(ctx, ct);
             // No player at all: the broadcast was never reached (on Nov 18 deadlock-api's live/url timed out and the match
-            // went on as "Live" with every card empty). Say so and start the feed again, a few times, a minute apart (1.0.1).
+            // went on as "Live" with every card empty). Say so and start the feed again, a few times, further apart each time (1.0.2, 1.0.6).
             for (int retry = 1; roster.Players.Count == 0 && retry <= RosterRetries; retry++)
             {
                 _log.LogWarning("No roster for match {MatchId}: the broadcast could not be reached; trying again ({Retry} of {Retries})", ctx.MatchId, retry, RosterRetries);
                 _state.Status.Phase = $"Broadcast not reached yet (deadlock-api did not answer), trying again ({retry} of {RosterRetries})";
-                await Task.Delay(RosterRetryDelay, ct);
+                await Task.Delay(RosterRetryDelay(retry), ct);
                 _feed.Stop(ctx.MatchId); // the next wait starts a fresh feed
                 roster = await _feed.WaitForRosterAsync(ctx, ct);
             }
@@ -241,9 +249,6 @@ public sealed class MatchSession : IDisposable
             var personalTask = heroId > 0 && _settings.CurrentValue.Overlay.Panels.Personal ? LoadPersonalCurveAsync(heroId, bracket, ct) : Task.CompletedTask;
             _state.ShowPhases = _settings.CurrentValue.Goal.Phases;
             _state.Targets = !ctx.Spectating && _settings.CurrentValue.Overlay.Panels.LiveGoals ? _settings.CurrentValue.Targets : new TargetSettings();
-            _state.UnspentThreshold = ctx.Spectating ? 0 : _settings.CurrentValue.Coaching.UnspentSouls;
-            _state.HauntedThreshold = ctx.Spectating ? 0 : _settings.CurrentValue.Coaching.HauntedSouls;
-            _state.Recap = new SoulsRecap(ctx.Spectating ? 0 : _settings.CurrentValue.Coaching.UnspentSouls);
             var goalTask = heroId > 0 && !ctx.Spectating && _settings.CurrentValue.Goal.Overlay ? LoadGoalCurveAsync(heroId, me?.Rank, ct) : Task.CompletedTask;
             var nextItemTask = heroId > 0 && !ctx.Spectating && _settings.CurrentValue.Overlay.Panels.NextItem
                 ? LoadNextItemAsync(ctx.MyAccountId, heroId, me?.Rank, ct) : Task.CompletedTask;
@@ -258,7 +263,6 @@ public sealed class MatchSession : IDisposable
             var spikesTask = _settings.CurrentValue.Overlay.Panels.Spikes ? LoadEnemySpikesAsync(roster, me?.Team ?? 0, bracket, ct) : Task.CompletedTask;
             var habitsTask = _settings.CurrentValue.Overlay.Panels.EnemyTendencies ? LoadEnemyTendenciesAsync(roster, me?.Team ?? 0, ct) : Task.CompletedTask;
             var ticksTask = PumpTicksAsync(ctx, roster, me?.Team ?? 0, ct);
-            var soulsTask = ctx.Spectating ? Task.CompletedTask : PumpSoulsAsync(ctx, ct);
             var objectivesTask = PumpObjectivesAsync(ctx, ct);
             var campsTask = _state.CampSettings.Enabled ? PumpCampsAsync(ctx, ct) : Task.CompletedTask;
             await Task.WhenAll(benchmarkTask, personalTask, goalTask, nextItemTask, matchupTask, partyTask, teamFormTask, counterTask, formTask, buildTask, enemyTask, spikesTask, habitsTask, ticksTask, soulsTask, objectivesTask, campsTask);

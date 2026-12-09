@@ -100,6 +100,24 @@ public class HttpHandlerTests
     }
 
     [Fact]
+    public async Task Live_url_is_not_retried_on_a_server_error_and_an_empty_bucket_answers_with_its_next_token()
+    {
+        // Dec 8: three quick retries of a 503 spent the hour's four live/url tokens in 20 s, and every later request
+        // queued for a token until the 30 s timeout killed it.
+        var inner = new Scripted(() => Status(HttpStatusCode.ServiceUnavailable), () => Status(HttpStatusCode.OK));
+        using var retrying = new HttpClient(new RetryHandler { Cooldowns = new EndpointCooldowns(), InnerHandler = inner, Delay = (_, _) => Task.CompletedTask });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await retrying.GetAsync("https://api.deadlock-api.com/v1/matches/1/live/url")).StatusCode);
+        Assert.Equal(1, inner.Calls);
+
+        var ok = new Scripted(() => Status(HttpStatusCode.OK), () => Status(HttpStatusCode.OK));
+        using var limited = new HttpClient(new RateLimitedHandler(new RateLimitSettings { LiveUrlPerHour = 1 }) { InnerHandler = ok });
+        Assert.Equal(HttpStatusCode.OK, (await limited.GetAsync("https://api.deadlock-api.com/v1/matches/1/live/url")).StatusCode);
+        var held = await Assert.ThrowsAsync<LocalRateLimitException>(() => limited.GetAsync("https://api.deadlock-api.com/v1/matches/1/live/url"));
+        Assert.InRange(held.RetryAfter, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(61));
+        Assert.Equal(1, ok.Calls);                                                           // nothing sent while held
+    }
+
+    [Fact]
     public async Task Steam_is_busy_with_a_long_retry_after_is_returned_at_once()
     {
         // deadlock-api's "Steam is busy" (live, 2026-10-31): 503 with Retry-After 1913.
