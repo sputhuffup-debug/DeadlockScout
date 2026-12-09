@@ -108,7 +108,7 @@ public sealed class MatchHistoryService
             HistoryMath.Summarize(recent),
             HistoryMath.Rank(history, _clock.UtcNow - RankWindow),
             recent.Select(g => new HistoryGame(g, details.GetValueOrDefault(g.MatchId))).ToList(),
-            history.Take(TrendGames).ToList(),
+            PerMode(history, TrendGames), // the trends' last 20/50/100 games, of each mode
             pending.Where(p => since is null || p.StartedAt >= since).ToList());
     }
 
@@ -119,6 +119,27 @@ public sealed class MatchHistoryService
         history.Insert(at < 0 ? history.Count : at, entry);
     }
 
+    /// <summary>
+    /// The newest <paramref name="count"/> games of each mode (1.0.7), in the history's order: the standard view still
+    /// shows its full count when Street Brawl games are among the newest, and the Street Brawl view gets its own.
+    /// With <paramref name="since"/>, every game from then.
+    /// </summary>
     private static List<MatchHistoryEntry> Recent(IEnumerable<MatchHistoryEntry> history, int count, DateTimeOffset? since)
-        => history.Where(g => since is null || g.StartTime >= since).Take(count).ToList();
+    {
+        if (since is not null) return history.Where(g => g.StartTime >= since).ToList();
+        return PerMode(history, count);
+    }
+
+    /// <summary>The newest <paramref name="count"/> standard games and the newest <paramref name="count"/> Street Brawl ones, in order.</summary>
+    public static List<MatchHistoryEntry> PerMode(IEnumerable<MatchHistoryEntry> history, int count)
+    {
+        int standard = 0, brawl = 0;
+        var kept = new List<MatchHistoryEntry>();
+        foreach (var g in history)
+        {
+            if (g.IsStreetBrawl ? brawl++ < count : standard++ < count) kept.Add(g);
+            if (standard >= count && brawl >= count) break;
+        }
+        return kept;
+    }
 }

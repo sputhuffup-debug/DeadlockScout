@@ -336,6 +336,12 @@ public class MatchHistoryTests
         Assert.Equal(new long[] { 1, 4 }, brawl.Games.Select(g => g.Entry.MatchId));
         Assert.Same(page, HistoryFilter.All.Apply(page));
         Assert.Equal("Street Brawl", GameModes.Name(4));
+        // The page takes the newest 20 of each mode, so 6 Street Brawl games among the newest do not leave the standard view with 14.
+        var mixed = Enumerable.Range(1, 40).Select(i => Game(100 - i, 13, true, 1, 1, 1) with { GameMode = i % 3 == 0 ? GameModes.StreetBrawl : GameModes.Normal }).ToList();
+        var kept = MatchHistoryService.PerMode(mixed, 20);
+        Assert.Equal(20, kept.Count(g => g.IsStandard));
+        Assert.Equal(13, kept.Count(g => g.IsStreetBrawl));                    // all of the 13 there are
+        Assert.Equal(kept.OrderByDescending(g => g.MatchId), kept);             // still newest first
         Assert.Equal("Standard", GameModes.Name(null));
     }
 
