@@ -59,7 +59,7 @@ public sealed class BenchmarkWarmer
 
         var history = await _cache.GetOrCreateAsync(CacheKeys.MatchHistory(me), TimeSpan.FromMinutes(10),
             async c => (await _api.MatchHistoryAsync(me, c).ConfigureAwait(false)).ToList(), staleWhileRevalidate: true, ct).ConfigureAwait(false);
-        var heroes = PickHeroes(history, cfg.PrefetchHeroes);
+        var heroes = PickHeroes(history.Where(h => h.IsStandard).ToList(), cfg.PrefetchHeroes);
         if (heroes.Count == 0) return new WarmResult(RankBracket.All, heroes, 0);
 
         int? badge = null;

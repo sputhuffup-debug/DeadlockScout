@@ -27,13 +27,31 @@ public sealed record MatchHistoryEntry(
     /// <summary>The winning team (2 Amber, 3 Sapphire), from match_result; the API's own win test compares it with your team.</summary>
     int? WinningTeam = null,
     /// <summary>When you left the match, if you did.</summary>
-    TimeSpan? AbandonedAt = null)
+    TimeSpan? AbandonedAt = null,
+    /// <summary>The game mode (<see cref="GameModes"/>): 1 standard, 4 Street Brawl; null in rows saved before 1.0.7.</summary>
+    int? GameMode = null)
 {
+    /// <summary>A Street Brawl game (4v4), kept apart from your standard games' numbers.</summary>
+    public bool IsStreetBrawl => GameMode == GameModes.StreetBrawl;
+    /// <summary>A standard 6v6 game; a row without a mode (saved before 1.0.7) counts as one.</summary>
+    public bool IsStandard => GameMode is null or GameModes.Normal;
     /// <summary>Your team won. Games the game did not score (outcome 5) are neither won nor lost.</summary>
     public bool IsWin => Outcome != 5 && (WinningTeam is { } w ? w == Team : Outcome == 1);
     /// <summary>Your team lost, including games you left.</summary>
     public bool IsLoss => Outcome != 5 && (WinningTeam is { } w ? w != Team : Outcome is 2 or 3 or 4);
     public bool Abandoned => AbandonedAt is not null;
+}
+
+/// <summary>
+/// deadlock-api's game modes (match_info.game_mode, the match history's game_mode): checked Dec 9, 2026 on a standard
+/// match (1, 12 players) and a Street Brawl one (4, 8 players). The analytics endpoints default to normal games.
+/// </summary>
+public static class GameModes
+{
+    public const int Normal = 1;
+    public const int StreetBrawl = 4;
+
+    public static string Name(int? mode) => mode switch { StreetBrawl => "Street Brawl", null or Normal => "Standard", _ => $"mode {mode}" };
 }
 
 /// <summary>A match from matches/active (the in-game watch tab): a free roster source when ours is listed.</summary>

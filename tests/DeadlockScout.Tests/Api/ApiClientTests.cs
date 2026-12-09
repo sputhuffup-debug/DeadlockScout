@@ -325,6 +325,19 @@ public class ApiClientTests
     }
 
     [Fact]
+    public async Task The_game_mode_is_read_from_the_history_and_the_match_details()
+    {
+        var (client, router) = Make();
+        router.Respond = _ => Json("[{\"match_id\": 2, \"hero_id\": 1, \"start_time\": 1793405161, \"player_team\": 0, \"match_duration_s\": 712, \"player_match_outcome\": 1, \"game_mode\": 4}," +
+                                   "{\"match_id\": 1, \"hero_id\": 1, \"start_time\": 1793300000, \"player_team\": 0, \"match_duration_s\": 2856, \"player_match_outcome\": 1, \"game_mode\": 1}]");
+        var rows = await client.MatchHistoryAsync(42, default);
+        Assert.True(rows[0].IsStreetBrawl);
+        Assert.True(rows[1].IsStandard);
+        using var doc = JsonDocument.Parse("{\"match_info\": {\"match_id\": 7, \"game_mode\": 4, \"players\": [{\"account_id\": 1}]}}");
+        Assert.True(MetadataParser.ParseSingle(doc.RootElement)!.IsStreetBrawl);
+    }
+
+    [Fact]
     public void Metadata_parser_survives_garbage()
     {
         using var doc = JsonDocument.Parse("{\"match_info\": {\"match_id\": \"7\", \"players\": [{\"account_id\": 1, \"stats\": {\"time_stamp_s\": [0, 60], \"net_worth\": [0]}}, 5]}}");

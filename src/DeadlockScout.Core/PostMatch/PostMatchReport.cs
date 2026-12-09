@@ -36,7 +36,9 @@ public sealed record PostMatchReport(
     /// <summary>Laning, mid and late game against the rank goal (the tier above yours); empty without its curve.</summary>
     IReadOnlyList<PhaseResult>? Phases = null,
     /// <summary>"Oracle": the rank <see cref="Phases"/> are measured against.</summary>
-    string GoalRank = "")
+    string GoalRank = "",
+    /// <summary>The match's game mode (<see cref="GameModes"/>); a Street Brawl report has no benchmark (those are standard games).</summary>
+    int? GameMode = null)
 {
     public double SoulsPerMinute => Duration.TotalMinutes <= 0 ? 0 : NetWorth / Duration.TotalMinutes;
 }
@@ -71,7 +73,7 @@ public static class PostMatchReporter
             mine.Kills, mine.Deaths, mine.Assists, mine.NetWorth, rank, team.Count, pace, Lane(meta, mine), bracket,
             curve?.Provider, curve?.SampleSize ?? 0,
             goalCurve is null ? Array.Empty<PhaseResult>() : Phases.Of(mine.NetWorthSeries, meta.Duration, goalCurve),
-            goalCurve is null ? "" : goalRank);
+            goalCurve is null ? "" : goalRank, meta.GameMode);
     }
 
     /// <summary>The enemies assigned to your lane, at <see cref="LaneMinute"/>; null without lane data or a series that long.</summary>

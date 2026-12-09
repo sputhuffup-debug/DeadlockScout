@@ -8,7 +8,12 @@ public sealed record MatchMetadata(
     int WinningTeam,
     int AverageBadgeTeamAmber,
     int AverageBadgeTeamSapphire,
-    IReadOnlyList<MatchPlayer> Players);
+    IReadOnlyList<MatchPlayer> Players,
+    /// <summary>match_info.game_mode (<see cref="GameModes"/>); null when the response left it out.</summary>
+    int? GameMode = null)
+{
+    public bool IsStreetBrawl => GameMode == GameModes.StreetBrawl;
+}
 
 public sealed record MatchPlayer(
     uint AccountId,

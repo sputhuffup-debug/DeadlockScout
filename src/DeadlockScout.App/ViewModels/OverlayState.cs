@@ -334,9 +334,11 @@ public sealed class OverlayState
             if (_isDemo) return;
         }
         var hero = assets.HeroName(r.HeroId);
-        LastMatch.Title = $"{hero} · {(r.Won ? "Won" : "Lost")} · {Format.Clock(r.Duration)} · {r.Kills}/{r.Deaths}/{r.Assists} · " +
+        bool brawl = r.GameMode == GameModes.StreetBrawl;
+        LastMatch.Title = $"{(brawl ? "Street Brawl · " : "")}{hero} · {(r.Won ? "Won" : "Lost")} · {Format.Clock(r.Duration)} · {r.Kills}/{r.Deaths}/{r.Assists} · " +
                           $"{r.NetWorth:N0} souls ({r.SoulsPerMinute:0}/min) · {Format.Ordinal(r.TeamNetWorthRank)} of {r.TeamSize} on team";
-        LastMatch.Pace = r.Pace.Count == 0 ? "" : r.BenchmarkProvider is null
+        LastMatch.Pace = brawl ? "Street Brawl: not compared with the standard games' pace, and kept out of your record and trends"
+            : r.Pace.Count == 0 ? "" : r.BenchmarkProvider is null
             ? "Pace: no benchmark for this hero yet"
             : "Pace at " + string.Join(" · ", r.Pace.Select(p =>
                 $"{p.Minute}:00 {(p.Delta is { } d ? Format.Signed(d) : "–")}{(p.Percentile is { } pct ? $" ({Format.Ordinal((int)Math.Round(pct))} pct)" : "")}"));

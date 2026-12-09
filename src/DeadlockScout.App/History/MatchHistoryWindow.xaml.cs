@@ -168,7 +168,7 @@ public partial class MatchHistoryWindow : Window
     {
         int hero = _vm.HeroFilter?.Value ?? 0, friend = _vm.FriendFilter?.Value ?? 0;
         var with = friend == 0 ? null : _friends().FirstOrDefault(f => (int)f.AccountId == friend)?.MatchIds?.ToHashSet();
-        return new HistoryFilter(hero == 0 ? null : hero, _vm.RankedOnly, with);
+        return new HistoryFilter(hero == 0 ? null : hero, _vm.RankedOnly, with, (ModeFilter)(_vm.ModeFilterChoice?.Value ?? 0));
     }
 
     /// <summary>Lays the page out through the filter: the cards, the summary and every section below are of the kept games.</summary>
@@ -395,7 +395,7 @@ public partial class MatchHistoryWindow : Window
             RefreshNotes();
         }
         else if (e.PropertyName is nameof(MatchHistoryViewModel.HeroFilter) or nameof(MatchHistoryViewModel.FriendFilter)
-                 or nameof(MatchHistoryViewModel.RankedOnly)) { if (!_settingChoices) Render(); }
+                 or nameof(MatchHistoryViewModel.RankedOnly) or nameof(MatchHistoryViewModel.ModeFilterChoice)) { if (!_settingChoices) Render(); }
         else if (e.PropertyName is nameof(MatchHistoryViewModel.TargetSpmText) or nameof(MatchHistoryViewModel.TargetDeathsText)
                  or nameof(MatchHistoryViewModel.TargetPhase))
         {

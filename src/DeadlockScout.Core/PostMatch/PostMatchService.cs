@@ -58,6 +58,8 @@ public sealed class PostMatchService
         if (mine is null) return null;
 
         var bracket = BracketPolicy.Resolve(_settings.CurrentValue.Meter, PostMatchReporter.AverageBadge(meta));
+        // The benchmarks are standard games' curves: a Street Brawl match is reported without them (1.0.7).
+        if (meta.IsStreetBrawl) return PostMatchReporter.Build(meta, me, null, bracket);
         PaceCurve? curve = null;
         try { curve = await _benchmark.GetAsync(mine.HeroId, bracket, ct).ConfigureAwait(false); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }

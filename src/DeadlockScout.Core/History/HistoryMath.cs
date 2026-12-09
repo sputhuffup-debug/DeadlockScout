@@ -40,7 +40,7 @@ public static class HistoryMath
     public static MatchHistoryEntry? Entry(MatchMetadata m, uint me)
         => m.Players.FirstOrDefault(p => p.AccountId == me) is { } p
             ? new MatchHistoryEntry(m.MatchId, p.HeroId, m.StartTime, m.Duration, p.Team, p.Kills, p.Deaths, p.Assists, p.NetWorth, 0, null, null,
-                m.WinningTeam is 2 or 3 ? m.WinningTeam : null)
+                m.WinningTeam is 2 or 3 ? m.WinningTeam : null, GameMode: m.GameMode)
             : null;
 
     /// <summary>The match from your side, or null when you are not in it.</summary>

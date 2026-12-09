@@ -40,7 +40,8 @@ public sealed class PersonalBenchmark : IPaceBenchmark
         var cfg = _settings.CurrentValue.Meter;
         var since = DateTimeOffset.UtcNow - TimeSpan.FromDays(Math.Max(1, cfg.PersonalMaxAgeDays));
         // Recent, completed games only: a game you left stops early and would drag the curve down.
-        var onHero = history.Where(h => h.HeroId == heroId && h.StartTime >= since && !h.Abandoned && (h.IsWin || h.IsLoss))
+        // Standard games only: a Street Brawl game is shorter and paced differently (1.0.7).
+        var onHero = history.Where(h => h.HeroId == heroId && h.IsStandard && h.StartTime >= since && !h.Abandoned && (h.IsWin || h.IsLoss))
             .Take(cfg.PersonalSampleSize).ToList();
         if (onHero.Count < 3) return null;
 
