@@ -189,6 +189,9 @@ public sealed class MatchSession : IDisposable
         });
     }
 
+    /// <summary>A lobby this small is Street Brawl (4v4); a standard lobby has 12.</summary>
+    private const int StreetBrawlPlayers = 8;
+
     /// <summary>How often an empty roster (the broadcast never reached) starts the feed again, and how far apart.</summary>
     private const int RosterRetries = 3;
     /// <remarks>1, 4 then 8 minutes (1.0.6): live/url's bucket gives a token back every 15 minutes, so the retries span
@@ -239,17 +242,21 @@ public sealed class MatchSession : IDisposable
             var rows = await _scouting.ScoutAsync(roster, ctx.MyAccountId, ct);
             _state.SetRoster(roster, rows, ctx.MyAccountId, _assets);
             _state.ScoutVisibleUntil = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(_settings.CurrentValue.Overlay.ScoutAutoSeconds);
+            // Street Brawl (4v4, 8 players; 1.0.7): the benchmarks are standard games' curves, so none is loaded.
+            bool brawl = roster.Players.Count is > 0 and <= StreetBrawlPlayers;
+            if (brawl) _log.LogInformation("Match {MatchId} is Street Brawl ({Players} players): no standard-game benchmarks", ctx.MatchId, roster.Players.Count);
             _state.Status.Phase = noRoster ? "No broadcast for this match: scouting and enemy pace are off; your own pace runs on OCR"
+                : brawl ? (ctx.Spectating ? "Spectating Street Brawl" : "Live · Street Brawl (no standard-game pace comparison)")
                 : ctx.Spectating ? "Spectating" : "Live";
 
             // Curves for the lobby's own rank when watching, not yours.
             int? badge = ctx.Spectating ? AverageBadge(roster) : me?.Rank;
             var bracket = BracketPolicy.Resolve(_settings.CurrentValue.Meter, badge);
-            var benchmarkTask = heroId > 0 ? WatchBenchmarkAsync(heroId, bracket, ct) : Task.CompletedTask;
-            var personalTask = heroId > 0 && _settings.CurrentValue.Overlay.Panels.Personal ? LoadPersonalCurveAsync(heroId, bracket, ct) : Task.CompletedTask;
+            var benchmarkTask = heroId > 0 && !brawl ? WatchBenchmarkAsync(heroId, bracket, ct) : Task.CompletedTask;
+            var personalTask = heroId > 0 && !brawl && _settings.CurrentValue.Overlay.Panels.Personal ? LoadPersonalCurveAsync(heroId, bracket, ct) : Task.CompletedTask;
             _state.ShowPhases = _settings.CurrentValue.Goal.Phases;
             _state.Targets = !ctx.Spectating && _settings.CurrentValue.Overlay.Panels.LiveGoals ? _settings.CurrentValue.Targets : new TargetSettings();
-            var goalTask = heroId > 0 && !ctx.Spectating && _settings.CurrentValue.Goal.Overlay ? LoadGoalCurveAsync(heroId, me?.Rank, ct) : Task.CompletedTask;
+            var goalTask = heroId > 0 && !brawl && !ctx.Spectating && _settings.CurrentValue.Goal.Overlay ? LoadGoalCurveAsync(heroId, me?.Rank, ct) : Task.CompletedTask;
             var nextItemTask = heroId > 0 && !ctx.Spectating && _settings.CurrentValue.Overlay.Panels.NextItem
                 ? LoadNextItemAsync(ctx.MyAccountId, heroId, me?.Rank, ct) : Task.CompletedTask;
             var matchupTask = me is not null && heroId > 0 ? LoadLaneMatchupsAsync(roster, me, heroId, bracket, ct) : Task.CompletedTask;
@@ -259,7 +266,7 @@ public sealed class MatchSession : IDisposable
             var counterTask = me is not null && heroId > 0 && _settings.CurrentValue.Overlay.Panels.CounterItems
                 ? LoadCounterItemsAsync(roster, me.Team, heroId, ct) : Task.CompletedTask;
             var buildTask = heroId > 0 && _settings.CurrentValue.Overlay.Panels.Build ? LoadBuildAsync(heroId, bracket, ct) : Task.CompletedTask;
-            var enemyTask = WatchEnemyCurvesAsync(roster, me?.Team ?? 0, bracket, ct);
+            var enemyTask = brawl ? Task.CompletedTask : WatchEnemyCurvesAsync(roster, me?.Team ?? 0, bracket, ct);
             var spikesTask = _settings.CurrentValue.Overlay.Panels.Spikes ? LoadEnemySpikesAsync(roster, me?.Team ?? 0, bracket, ct) : Task.CompletedTask;
             var habitsTask = _settings.CurrentValue.Overlay.Panels.EnemyTendencies ? LoadEnemyTendenciesAsync(roster, me?.Team ?? 0, ct) : Task.CompletedTask;
             var ticksTask = PumpTicksAsync(ctx, roster, me?.Team ?? 0, ct);

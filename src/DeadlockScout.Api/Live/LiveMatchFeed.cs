@@ -54,6 +54,13 @@ public sealed class LiveMatchFeed : ILiveMatchFeed
     }
 
     public const int ExpectedPlayers = 12;
+    /// <summary>
+    /// A Street Brawl lobby has 8 players (1.0.7): once at least this many are known and their number has held for
+    /// <see cref="StableTicks"/> snapshots, the roster is taken as complete instead of waiting out the roster timeout.
+    /// </summary>
+    public const int BrawlPlayers = 8;
+    public const int StableTicks = 10;
+    private int _stableCount, _stableTicks;
 
     public async Task<Roster> WaitForRosterAsync(MatchContext ctx, CancellationToken ct)
     {
@@ -163,6 +170,13 @@ public sealed class LiveMatchFeed : ILiveMatchFeed
             }
             else if (e.IsTickEnd)
             {
+                if (!_roster.Task.IsCompleted)
+                {
+                    int known = CountKnownPlayers();
+                    _stableTicks = known == _stableCount ? _stableTicks + 1 : 0;
+                    _stableCount = known;
+                    if (known >= BrawlPlayers && _stableTicks >= StableTicks) roster = BuildRoster(force: false);
+                }
                 if (_objectives is { } o)
                 {
                     var sample = new ObjectiveSample(_gameTime, o.MidBossAlive, o.RejuvAmber ?? 0, o.RejuvSapphire ?? 0, o.UrnOnMap);
@@ -241,6 +255,7 @@ public sealed class LiveMatchFeed : ILiveMatchFeed
             _lastEmitted.Clear();
             _objectives = null; _lastObjectives = null; _camps = null;
             _roster = NewRosterTcs();
+            _stableCount = _stableTicks = 0;
             _gameTime = TimeSpan.Zero;
             _ended = false;
             _pumpCts = new CancellationTokenSource();

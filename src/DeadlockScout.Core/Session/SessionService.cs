@@ -52,6 +52,8 @@ public sealed class SessionService
         var cfg = _settings.CurrentValue;
         var history = await _cache.GetOrCreateAsync(CacheKeys.MatchHistory(me), TimeSpan.FromMinutes(10),
             async c => (await _api.MatchHistoryAsync(me, c).ConfigureAwait(false)).ToList(), staleWhileRevalidate: true, ct).ConfigureAwait(false);
+        // Today, the streak, the rank forecast and the nudges count standard games; Street Brawl is kept apart (1.0.7).
+        history = history.Where(h => h.IsStandard).ToList();
         var today = SessionMath.Summarize(history, _clock.UtcNow, _zone, cfg.Session.DayStartsAtHour);
         var bracket = BracketPolicy.Resolve(cfg.Meter, today.BadgeNow);
 

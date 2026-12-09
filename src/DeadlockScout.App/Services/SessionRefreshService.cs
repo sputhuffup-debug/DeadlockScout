@@ -104,7 +104,7 @@ public sealed class SessionRefreshService : BackgroundService
         var now = _clock.UtcNow;
         var since = WeeklySummary.LastWeekStart(now, TimeZoneInfo.Local).AddDays(-7);
         var page = await _history.GetAsync(me, MaxWeeklyGames, ct, since).ConfigureAwait(false);
-        _state.SetWeekly(WeeklySummary.Build(page.Games, now, TimeZoneInfo.Local, _settings.CurrentValue.Targets, _assets.ItemCost), _assets);
+        _state.SetWeekly(WeeklySummary.Build(page.Games.Where(g => g.Entry.IsStandard).ToList(), now, TimeZoneInfo.Local, _settings.CurrentValue.Targets, _assets.ItemCost), _assets);
     }
 
     /// <summary>Two weeks of games, capped so a very busy fortnight still costs one bulk call.</summary>

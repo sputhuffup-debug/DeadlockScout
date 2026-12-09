@@ -100,6 +100,32 @@ public class LiveFeedTests
         Assert.Equal(2, stream.Reads);
     }
 
+    /// <summary>A stream that stays open and sends nothing: the test feeds the events itself.</summary>
+    private sealed class SilentStream : ILiveEventStream
+    {
+        public async IAsyncEnumerable<LiveEventDto> ReadAsync(long matchId, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            yield break;
+        }
+    }
+
+    [Fact]
+    public async Task An_eight_player_street_brawl_roster_completes_once_it_holds_steady()
+    {
+        // 4v4: twelve players never come, so the roster used to wait out the whole roster timeout.
+        var feed = new LiveMatchFeed(new SilentStream(), new NotListedApi(), new ScoutingServiceTests.MemoryCacheStub(), rosterTimeout: TimeSpan.FromMinutes(10));
+        var wait = feed.WaitForRosterAsync(Ctx, new CancellationTokenSource(TimeSpan.FromSeconds(10)).Token);
+        for (int i = 0; i < 8; i++)
+            feed.Handle(new LiveEventDto { EventType = "entity_update", EntityType = "player_controller", EntityIndex = i + 1, SteamId = 500u + (uint)i,
+                                           HeroId = i + 1, Team = i < 4 ? Teams.Amber : Teams.Sapphire });
+        for (int t = 0; t < LiveMatchFeed.StableTicks; t++) feed.Handle(new LiveEventDto { EventType = "tick_end", GameTime = t });
+        Assert.False(wait.IsCompleted);                                                     // not yet steady long enough
+        feed.Handle(new LiveEventDto { EventType = "tick_end", GameTime = LiveMatchFeed.StableTicks });
+        var roster = await wait;
+        Assert.Equal(8, roster.Players.Count);
+    }
+
     [Fact]
     public async Task Roster_falls_back_to_active_matches_and_takes_ranks_from_the_rank_endpoint()
     {

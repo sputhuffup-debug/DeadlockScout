@@ -64,7 +64,8 @@ public static class MetadataParser
             TeamNumber(m, "winning_team"),
             Int(m, "average_badge_team0"),
             Int(m, "average_badge_team1"),
-            players);
+            players,
+            NullableInt(m, "game_mode"));
     }
 
     /// <summary>

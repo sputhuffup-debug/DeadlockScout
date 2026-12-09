@@ -29,7 +29,7 @@ public sealed record RecentForm(int Games, int Wins, int Losses, double SoulsPer
 
     /// <summary>The newest <paramref name="count"/> games on the hero that lasted at least five minutes (left early or remade games say little).</summary>
     public static IReadOnlyList<MatchHistoryEntry> Last(IEnumerable<MatchHistoryEntry> history, int heroId, int count = 10)
-        => history.Where(e => e.HeroId == heroId && e.Duration >= TimeSpan.FromMinutes(5))
+        => history.Where(e => e.HeroId == heroId && e.IsStandard && e.Duration >= TimeSpan.FromMinutes(5))
                   .OrderByDescending(e => e.StartTime).Take(count).ToList();
 }
 

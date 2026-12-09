@@ -316,6 +316,36 @@ public class MatchHistoryTests
     }
 
     [Fact]
+    public void Street_brawl_games_are_kept_apart_from_the_standard_games_by_default()
+    {
+        // Dec 9: 4v4 Street Brawl games came into the history, the record and the trends with the 6v6 ones.
+        var entries = new[]
+        {
+            Game(1, 13, true, 10, 2, 5) with { GameMode = GameModes.StreetBrawl }, Game(2, 13, false, 2, 8, 3) with { GameMode = GameModes.Normal },
+            Game(3, 1, true, 6, 1, 9), // a row saved before 1.0.7: no mode, counted as standard
+            Game(4, 7, true, 8, 4, 4) with { GameMode = GameModes.StreetBrawl },
+        };
+        var page = new MatchHistoryPage(HistoryMath.Summarize(entries), HistoryMath.Rank(entries, DateTimeOffset.UtcNow.AddDays(-30)),
+            entries.Select(e => new HistoryGame(e, null)).ToList(), entries, new[] { new PlayedMatch(9, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 13) });
+
+        var standard = new HistoryFilter().Apply(page);
+        Assert.Equal(new long[] { 2, 3 }, standard.Games.Select(g => g.Entry.MatchId));
+        Assert.Equal((2, 1, 1), (standard.Summary.Games, standard.Summary.Wins, standard.Summary.Losses));
+        Assert.Single(standard.Processing!);                  // a game still processing has no mode yet: still shown
+        var brawl = new HistoryFilter(Mode: ModeFilter.StreetBrawl).Apply(page);
+        Assert.Equal(new long[] { 1, 4 }, brawl.Games.Select(g => g.Entry.MatchId));
+        Assert.Same(page, HistoryFilter.All.Apply(page));
+        Assert.Equal("Street Brawl", GameModes.Name(4));
+        // The page takes the newest 20 of each mode, so 6 Street Brawl games among the newest do not leave the standard view with 14.
+        var mixed = Enumerable.Range(1, 40).Select(i => Game(100 - i, 13, true, 1, 1, 1) with { GameMode = i % 3 == 0 ? GameModes.StreetBrawl : GameModes.Normal }).ToList();
+        var kept = MatchHistoryService.PerMode(mixed, 20);
+        Assert.Equal(20, kept.Count(g => g.IsStandard));
+        Assert.Equal(13, kept.Count(g => g.IsStreetBrawl));                    // all of the 13 there are
+        Assert.Equal(kept.OrderByDescending(g => g.MatchId), kept);             // still newest first
+        Assert.Equal("Standard", GameModes.Name(null));
+    }
+
+    [Fact]
     public void The_lane_duel_sets_your_souls_against_your_lane_opponents_average_to_10_00()
     {
         static IReadOnlyList<NetWorthPoint> Line(params (int Min, int Nw)[] pts) => pts.Select(p => new NetWorthPoint(TimeSpan.FromMinutes(p.Min), p.Nw)).ToList();

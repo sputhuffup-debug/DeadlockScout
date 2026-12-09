@@ -71,6 +71,7 @@ public sealed class MatchHistoryDto : TolerantDto
     [JsonPropertyName("ranked_delta")] public int? RankedDelta { get; set; }
     [JsonPropertyName("match_result")] public int? MatchResult { get; set; }
     [JsonPropertyName("abandoned_time_s")] public int? AbandonedTimeS { get; set; }
+    [JsonPropertyName("game_mode")] public int? GameMode { get; set; }
 }
 
 /// <summary>GET /v1/matches/{id}/live/url.</summary>

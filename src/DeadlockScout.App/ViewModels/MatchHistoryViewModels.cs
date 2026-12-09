@@ -69,6 +69,15 @@ public sealed class MatchHistoryViewModel : ObservableObject
     public TrendOption? HeroFilter { get => _heroFilter; set => Set(ref _heroFilter, value); }
     public TrendOption? FriendFilter { get => _friendFilter; set => Set(ref _friendFilter, value); }
     public bool RankedOnly { get => _rankedOnly; set => Set(ref _rankedOnly, value); }
+    /// <summary>Standard games (the default), Street Brawl, or both (1.0.7); Value is the <see cref="ModeFilter"/>.</summary>
+    public ObservableCollection<TrendOption> ModeFilters { get; } = new()
+    {
+        new TrendOption("Standard games", (int)ModeFilter.Standard),
+        new TrendOption("Street Brawl", (int)ModeFilter.StreetBrawl),
+        new TrendOption("All modes", (int)ModeFilter.All),
+    };
+    private TrendOption? _modeFilter;
+    public TrendOption? ModeFilterChoice { get => _modeFilter ??= ModeFilters[0]; set => Set(ref _modeFilter, value); }
     public bool HasFriendFilters { get => _hasFriendFilters; private set => Set(ref _hasFriendFilters, value); }
     private TrendOption? _heroFilter, _friendFilter;
     private bool _rankedOnly, _hasFriendFilters;
@@ -718,6 +727,7 @@ public sealed class GameCardViewModel : ObservableObject
         HeroName = assets.HeroName(e.HeroId);
         MatchId = e.MatchId;
         ResultText = e.IsWin ? "VICTORY" : e.IsLoss ? (e.Abandoned ? "LEFT" : "DEFEAT") : "NOT SCORED";
+        IsStreetBrawl = e.IsStreetBrawl;
         Edge = e.IsWin ? WinEdge : e.IsLoss ? LossEdge : OtherEdge;
         TimeAgo = Ago(now - (e.StartTime + e.Duration));
         DurationText = Format.Clock(e.Duration);
@@ -893,6 +903,8 @@ public sealed class GameCardViewModel : ObservableObject
 
     public long MatchId { get; }
     public string ResultText { get; }
+    /// <summary>A Street Brawl game: its card says so (1.0.7).</summary>
+    public bool IsStreetBrawl { get; }
     /// <summary>The history row this card shows, for the CSV export.</summary>
     public MatchHistoryEntry Entry { get; }
     public string HeroName { get; }

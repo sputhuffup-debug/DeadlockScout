@@ -220,6 +220,10 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="{Binding ResultText}" Foreground="{Binding Edge}" FontWeight="Bold" FontSize="14"/>
+                                <Border Style="{StaticResource Chip}" Margin="0,3,0,0" Visibility="{Binding IsStreetBrawl, Converter={x:Static vm:Converters.VisibleIfTrue}}"
+                                        ToolTip="A Street Brawl game (4v4): not counted in your standard games' record, trends or pace">
+                                    <TextBlock Text="Street Brawl" Foreground="{StaticResource Amber}" FontWeight="SemiBold" FontSize="11"/>
+                                </Border>
                                 <TextBlock Text="{Binding TimeAgo}" Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
                                 <TextBlock Text="{Binding DurationText}" Style="{StaticResource MutedText}"/>
                             </StackPanel>
@@ -419,6 +423,10 @@
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE71C;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="2,0,10,0"/>
                 <TextBlock Text="Show" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox Width="140" FontSize="12" Margin="0,0,8,0" ItemsSource="{Binding ModeFilters}" SelectedItem="{Binding ModeFilterChoice, Mode=TwoWay}"
+                          ToolTip="Standard games (6v6), Street Brawl (4v4), or both: the summary, trends and every section count only the games shown">
+                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Text}" FontSize="12"/></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
                 <ComboBox Width="170" FontSize="12" ItemsSource="{Binding HeroFilters}" SelectedItem="{Binding HeroFilter, Mode=TwoWay}" ToolTip="Only the games on one hero">
                     <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Text}" FontSize="12"/></DataTemplate></ComboBox.ItemTemplate>
                 </ComboBox>
