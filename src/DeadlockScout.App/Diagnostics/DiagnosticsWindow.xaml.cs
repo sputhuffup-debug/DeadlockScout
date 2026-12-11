@@ -45,6 +45,7 @@ public partial class DiagnosticsWindow : Window
         log.MatchStarted(123456789, false, start);
         log.Feed("Direct broadcast");
         log.FeedNote("Broadcast said \"not yet\" 6× and started after 61 s");
+        log.ApiAttempt(Core.Diagnostics.DiagnosticsLog.LiveUrlFamily, "/v1/matches/123456789/live/url", 200, null, TimeSpan.FromMilliseconds(640), start + TimeSpan.FromSeconds(3));
         log.RosterReceived(start + TimeSpan.FromSeconds(64));
         log.BroadcastDelay(TimeSpan.FromSeconds(34.1), "against the game log's start line");
         log.ClockCheck(TimeSpan.FromSeconds(0.4));
@@ -83,7 +84,8 @@ public partial class DiagnosticsWindow : Window
 
     /// <summary>The "right now" values the screenshot shows: OCR on, and the teammate readings it dropped last match.</summary>
     public static Core.Diagnostics.LiveDiagnostics DemoLive => new(DiagnosticsViewModel.AppVersion, "Direct", true, null, null, 0.97, 23, false,
-        "within 60 souls of the broadcast (median of 1,412 readings, 9 in 10 within 240); 11 purchases seen");
+        "within 60 souls of the broadcast (median of 1,412 readings, 9 in 10 within 240); 11 purchases seen",
+        OcrReadings: 2151, OcrSoulsRead: 2097, OcrClockRead: 2032);
 
     private void OpenLogs(object sender, RoutedEventArgs e)
     {

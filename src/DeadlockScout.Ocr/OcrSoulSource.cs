@@ -55,6 +55,10 @@ public sealed class OcrSoulSource : ISoulSampleSource
     /// <summary>Clock readings this match dropped as misreads.</summary>
     public int ClockRejections => _clockGuard.Rejected;
 
+    /// <summary>This match's readings and how many of them each box read (1.1, for Copy check results); reset at match start.</summary>
+    public OcrBoxReads BoxReads => new(Volatile.Read(ref _readings), Volatile.Read(ref _soulsRead), Volatile.Read(ref _clockRead));
+    private int _readings, _soulsRead, _clockRead;
+
     private readonly OcrReadWatch _watch = new();
     /// <summary>Raised once a match when a box has gone unread for <see cref="OcrReadWatch.After"/>: the warning to show.</summary>
     public event Action<string>? ReadsFailing;
@@ -70,6 +74,9 @@ public sealed class OcrSoulSource : ISoulSampleSource
         }
         _clockGuard.Reset(); // a new match: its clock starts again at 0:00
         _watch.Reset();
+        Interlocked.Exchange(ref _readings, 0);
+        Interlocked.Exchange(ref _soulsRead, 0);
+        Interlocked.Exchange(ref _clockRead, 0);
         _lastTaught = null;
         _clockLoggedRejected = 0;
         while (!ct.IsCancellationRequested)
@@ -103,6 +110,9 @@ public sealed class OcrSoulSource : ISoulSampleSource
         int? mainSouls = HudParser.ParseSouls(soulsText);
         var souls = mainSouls is { } main ? main + haunted : (int?)null;
         var clock = HudParser.ParseClock(clockText);
+        Interlocked.Increment(ref _readings);
+        if (souls.HasValue) Interlocked.Increment(ref _soulsRead);
+        if (clock.HasValue) Interlocked.Increment(ref _clockRead);
         if (_watch.Record(souls.HasValue, clock.HasValue, now) is { } warning)
         {
             _log.LogWarning("OCR: {Warning}", warning);
@@ -214,4 +224,11 @@ public sealed class SettingsHudRegionMap : IHudRegionMap
         }
         return HudCarry.For(saved, size.Width, size.Height);
     }
+}
+
+/// <summary>One match's OCR readings (both boxes captured) and how many read each box; a box's rate is null before any reading.</summary>
+public sealed record OcrBoxReads(int Readings, int SoulsRead, int ClockRead)
+{
+    public double? SoulsRate => Readings == 0 ? null : (double)SoulsRead / Readings;
+    public double? ClockRate => Readings == 0 ? null : (double)ClockRead / Readings;
 }

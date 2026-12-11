@@ -17,9 +17,12 @@ public sealed class BroadcastUrlResolver
     private readonly IDeadlockApi _api;
     private readonly ICache _cache;
     private readonly ILogger _log;
+    private readonly DeadlockScout.Core.Diagnostics.DiagnosticsLog? _diagnostics;
 
-    public BroadcastUrlResolver(IDeadlockApi api, ICache cache, ILogger<BroadcastUrlResolver>? log = null)
+    public BroadcastUrlResolver(IDeadlockApi api, ICache cache, ILogger<BroadcastUrlResolver>? log = null,
+                                DeadlockScout.Core.Diagnostics.DiagnosticsLog? diagnostics = null)
     {
+        _diagnostics = diagnostics;
         _api = api;
         _cache = cache;
         _log = log ?? NullLogger<BroadcastUrlResolver>.Instance;
@@ -57,7 +60,9 @@ public sealed class BroadcastUrlResolver
             catch (DeadlockScout.Api.Http.LocalRateLimitException ex) when (ex.RetryAfter <= MaxTokenWait && held++ < MaxTokenWaits)
             {
                 _log.LogInformation("live/url for match {MatchId}: next allowed request in {Wait}; waiting for it", matchId, ex.RetryAfter);
-                await Delay(ex.RetryAfter + TimeSpan.FromSeconds(1), ct).ConfigureAwait(false);
+                var wait = ex.RetryAfter + TimeSpan.FromSeconds(1);
+                _diagnostics?.LiveUrlTokenWait(wait);
+                await Delay(wait, ct).ConfigureAwait(false);
             }
             // HttpClient reports its own timeout as a cancellation (TaskCanceledException over a TimeoutException). Only the
             // caller's token means stop: a timed-out live/url is a failure like any other and is asked again (1.0.1; on

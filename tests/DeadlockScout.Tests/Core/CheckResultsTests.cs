@@ -36,6 +36,30 @@ public class CheckResultsTests
     }
 
     [Fact]
+    public void The_live_feed_and_each_OCR_box_of_the_last_match_are_in_it()
+    {
+        var log = new DiagnosticsLog(T0);
+        log.ApiAttempt(DiagnosticsLog.LiveUrlFamily, "/v1/matches/41/live/url", 200, null, TimeSpan.FromMilliseconds(300), T0.AddMinutes(-20)); // before the match
+        log.MatchStarted(42, false, T0);
+        log.Feed("Direct broadcast");
+        log.ApiAttempt(DiagnosticsLog.LiveUrlFamily, "/v1/matches/42/live/url", null, "timed out", TimeSpan.FromSeconds(30), T0.AddSeconds(30));
+        log.RosterRetry();
+        log.LiveUrlTokenWait(TimeSpan.FromMinutes(14));
+        log.ApiAttempt(DiagnosticsLog.LiveUrlFamily, "/v1/matches/42/live/url", 200, null, TimeSpan.FromMilliseconds(500), T0.AddMinutes(16));
+        log.ApiAttempt("Metadata", "/v1/matches/42/metadata", 200, null, TimeSpan.FromMilliseconds(500), T0.AddMinutes(16)); // not live/url
+        log.RosterReceived(T0.AddMinutes(16).AddSeconds(5));
+        log.MatchEnded(T0.AddMinutes(40));
+        log.ApiAttempt(DiagnosticsLog.LiveUrlFamily, "/v1/matches/43/live/url", 200, null, TimeSpan.FromMilliseconds(300), T0.AddMinutes(45)); // after it
+        var live = new LiveDiagnostics("1.1.0", "Direct", true, null, null, 0.97, 0, false, OcrReadings: 2000, OcrSoulsRead: 1960, OcrClockRead: 1500);
+
+        var text = CheckResults.Format("1.1.0", Setup, log.Snapshot(), live, T0.AddHours(1));
+        Assert.Contains("Gate · live feed: Direct broadcast; roster after 16:05; live/url 2 requests, waited 1× for a token (14:00); 1 roster retry", text);
+        Assert.Contains("Check 10 · OCR per box: souls 98%, clock 75% of 2,000 readings", text);
+        Assert.Contains("live/url 2 requests", DiagnosticsReport.Format(log.Snapshot(), live, T0.AddHours(1)));
+        Assert.Contains("OCR this match: souls 98%", DiagnosticsReport.Format(log.Snapshot(), live, T0.AddHours(1)));
+    }
+
+    [Fact]
     public void Without_a_match_or_a_line_it_says_so()
     {
         var text = CheckResults.Format("0.3.3", "Version: 0.3.3", new DiagnosticsLog(T0).Snapshot(),
@@ -43,6 +67,8 @@ public class CheckResultsTests
         Assert.Contains("Check 10 · glyph reader: not available", text);
         Assert.Contains("OCR net worth: no match compared with the broadcast yet", text);
         Assert.Contains("Gate · last match: none since the app started", text);
+        Assert.Contains("Check 10 · OCR per box: no readings in a match yet", text);
+        Assert.DoesNotContain("live feed", text);
     }
 
     [Fact]

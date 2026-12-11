@@ -583,7 +583,7 @@ them and do not need a line.*
 
 Fixes from real use:
 
-- [ ] Copy check results gains the live feed's last match (live/url tokens spent and waited for, roster retries, how
+- [x] Copy check results gains the live feed's last match (live/url tokens spent and waited for, roster retries, how
   long the roster took, which stream it ended on) and OCR's read rate per box, so a report from a bad night needs no
   log upload.
 

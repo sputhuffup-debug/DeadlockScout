@@ -33,6 +33,7 @@ public static class CheckResults
         Line("Check 10", "OCR readings", $"{live.OcrDropped.ToString(CultureInfo.InvariantCulture)} dropped; clock: "
                                          + $"{live.ClockCorrected.ToString(CultureInfo.InvariantCulture)} put right, "
                                          + $"{live.ClockRejected.ToString(CultureInfo.InvariantCulture)} dropped");
+        Line("Check 10", "OCR per box", live.OcrBoxLine ?? "no readings in a match yet");
         Line("Check 19", "process hardening", Setup("Process hardening"));
         Line("Check 3", "Steam content log (Deadlock)", contentLog is { Count: > 0 } c
             ? string.Join(" | ", c)
@@ -43,6 +44,9 @@ public static class CheckResults
             Line("Gate", "last match", $"{(m.Spectating ? "spectated, " : "")}feed {m.Feed ?? "none"}, broadcast delay "
                                        + (m.Delay is { } d ? $"{d.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s" : "not measured"));
             Line("Gate", "performance", m.Performance?.Line ?? "not measured yet");
+            Line("Gate", "live feed", $"{m.Feed ?? "none"}; roster "
+                                      + (m.RosterAfter is { } roster ? $"after {DiagnosticsReport.Duration(roster)}" : "not received")
+                                      + (m.LiveFeed is { } lf ? $"; {lf.Line}" : ""));
         }
         else Line("Gate", "last match", "none since the app started");
         sb.AppendLine("Not in here: the calibration tool's lines (checks 5, 9) and what you saw in the match.");

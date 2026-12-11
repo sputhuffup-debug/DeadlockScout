@@ -11,6 +11,9 @@ public sealed class DiagnosticsLog
     /// <summary>The latest errors kept for the page, newest first.</summary>
     public const int MaxErrors = 12;
 
+    /// <summary>The endpoint family name the HTTP handlers give live/url.</summary>
+    public const string LiveUrlFamily = "LiveUrl";
+
     private readonly object _gate = new();
     private readonly Dictionary<string, FamilyStats> _families = new(StringComparer.Ordinal);
     private readonly LinkedList<ApiError> _errors = new();
@@ -50,6 +53,12 @@ public sealed class DiagnosticsLog
 
     public void RosterReceived(DateTimeOffset at) => Edit(m => m.RosterAt ??= at);
 
+    /// <summary>The broadcast was not reached, so the session starts the feed again (1.0.6's roster retries).</summary>
+    public void RosterRetry() => Edit(m => m.RosterRetries++);
+
+    /// <summary>live/url had no token in our own limiter, so its lookup waited <paramref name="wait"/> for the next one (1.0.6).</summary>
+    public void LiveUrlTokenWait(TimeSpan wait) => Edit(m => { m.TokenWaits++; m.TokenWaited += wait; });
+
     /// <summary>The broadcast's delay behind the game, and how it was measured ("the game log's start line").</summary>
     public void BroadcastDelay(TimeSpan delay, string how) => Edit(m => { m.Delay = delay; m.DelayHow = how; });
 
@@ -76,6 +85,8 @@ public sealed class DiagnosticsLog
         {
             var f = Family(family);
             f.Attempts++;
+            // live/url is scarce (a token every 15 minutes), so the match counts what it spent (1.1).
+            if (family == LiveUrlFamily && _match is { EndedAt: null } live) live.LiveUrlRequests++;
             f.TotalTime += took;
             bool failed = error is not null || status is null or >= 400;
             // A 404 is an answer ("not processed yet", "no such match"), not a fault: counted, not listed.
@@ -127,7 +138,8 @@ public sealed class DiagnosticsLog
                 .ToList();
             var match = _match is { } m
                 ? new MatchSnapshot(m.MatchId, m.Spectating, m.StartedAt, m.EndedAt, m.Feed, m.RosterAt - m.StartedAt, m.Delay, m.DelayHow,
-                    m.ClockOffset, m.Notes.ToList(), m.Performance.Summary())
+                    m.ClockOffset, m.Notes.ToList(), m.Performance.Summary(),
+                    new LiveFeedCounts(m.LiveUrlRequests, m.TokenWaits, m.TokenWaited, m.RosterRetries))
                 : null;
             return new DiagnosticsSnapshot(_since, match, families, _errors.ToList());
         }
@@ -147,6 +159,8 @@ public sealed class DiagnosticsLog
         public DateTimeOffset? EndedAt, RosterAt;
         public string? Feed, DelayHow;
         public TimeSpan? Delay, ClockOffset;
+        public int LiveUrlRequests, TokenWaits, RosterRetries;
+        public TimeSpan TokenWaited;
         public List<string> Notes { get; } = new();
         public PerformanceMeter Performance = new(1);
     }
@@ -158,7 +172,21 @@ public sealed record DiagnosticsSnapshot(DateTimeOffset Since, MatchSnapshot? Ma
 /// <param name="Performance">The app's own CPU and memory while the match was live, against the 1.0 budget; null until measured.</param>
 public sealed record MatchSnapshot(long MatchId, bool Spectating, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, string? Feed,
     TimeSpan? RosterAfter, TimeSpan? Delay, string? DelayHow, TimeSpan? ClockOffset, IReadOnlyList<string> Notes,
-    PerformanceSummary? Performance = null);
+    PerformanceSummary? Performance = null, LiveFeedCounts? LiveFeed = null);
+
+/// <summary>
+/// What getting the live feed cost in one match (1.1): live/url requests sent, waits for our own limiter's next token
+/// (nothing sent meanwhile) and how long they took in all, and how often the session started the feed again for want of a roster.
+/// </summary>
+public sealed record LiveFeedCounts(int LiveUrlRequests, int TokenWaits, TimeSpan TokenWaited, int RosterRetries)
+{
+    public string Line => $"live/url {Count(LiveUrlRequests, "request")}"
+                          + (TokenWaits > 0 ? $", waited {TokenWaits}× for a token ({DiagnosticsReport.Duration(TokenWaited)})" : "")
+                          + $"; {Count(RosterRetries, "roster retry", "roster retries")}";
+
+    private static string Count(int n, string one, string? many = null) =>
+        $"{n.ToString(System.Globalization.CultureInfo.InvariantCulture)} {(n == 1 ? one : many ?? one + "s")}";
+}
 
 /// <param name="Errors">Failures other than 404 (answered "not found") and 429 (counted in <paramref name="TooMany"/>).</param>
 public sealed record ApiFamilyStats(string Family, int Attempts, int Errors, int TooMany, int NotFound, TimeSpan AverageTime,

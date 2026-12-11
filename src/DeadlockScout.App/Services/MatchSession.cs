@@ -224,6 +224,7 @@ public sealed class MatchSession : IDisposable
             {
                 _log.LogWarning("No roster for match {MatchId}: the broadcast could not be reached; trying again ({Retry} of {Retries})", ctx.MatchId, retry, RosterRetries);
                 _state.Status.Phase = $"Broadcast not reached yet (deadlock-api did not answer), trying again ({retry} of {RosterRetries})";
+                _diagnostics.RosterRetry();
                 await Task.Delay(RosterRetryDelay(retry), ct);
                 _feed.Stop(ctx.MatchId); // the next wait starts a fresh feed
                 roster = await _feed.WaitForRosterAsync(ctx, ct);
