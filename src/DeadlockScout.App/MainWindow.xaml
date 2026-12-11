@@ -161,6 +161,14 @@
                                    Visibility="{Binding Session.Teammates, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
                     </StackPanel>
                 </Border>
+                <!-- The one thing to work on next game (1.1), from your last 20 games against the rank gate -->
+                <Border Style="{StaticResource Card}" Visibility="{Binding Focus.HasData, Converter={x:Static vm:Converters.VisibleIfTrue}}">
+                    <StackPanel>
+                        <TextBlock Text="NEXT GAME FOCUS" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{Binding Focus.Goal}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Gold}" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                        <TextBlock Text="{Binding Focus.Why}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
                 <!-- Last week against the one before, and the one thing to work on next week -->
                 <Border Style="{StaticResource Card}" Visibility="{Binding Weekly.HasData, Converter={x:Static vm:Converters.VisibleIfTrue}}">
                     <StackPanel>
@@ -190,6 +198,9 @@
                                        Visibility="{Binding LastMatch.Phases, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
                             <TextBlock Text="{Binding LastMatch.Recap}" TextWrapping="Wrap" Foreground="{StaticResource Gold}"
                                        Visibility="{Binding LastMatch.Recap, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
+                            <TextBlock Text="{Binding LastMatch.Focus}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                       Foreground="{Binding LastMatch.FocusHit, Converter={x:Static vm:Converters.DeltaBrush}}"
+                                       Visibility="{Binding LastMatch.Focus, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
                             <TextBlock Text="{Binding LastMatch.Footer}" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         </StackPanel>
                     </DockPanel>

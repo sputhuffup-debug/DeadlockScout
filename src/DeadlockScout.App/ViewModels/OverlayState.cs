@@ -68,6 +68,55 @@ public sealed class OverlayState
     /// <summary>Kept across matches; the overlay shows it only while no match is live (hideout and menus).</summary>
     public SessionViewModel Session { get; } = new();
     public WeeklyViewModel Weekly { get; } = new();
+    /// <summary>The next game's focus (1.1), set between matches by the session refresh.</summary>
+    public FocusViewModel Focus { get; } = new();
+    private volatile NextFocus? _nextFocus;
+    public NextFocus? NextFocus => _nextFocus;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, NextFocus> _focusByMatch = new();
+    private DateTimeOffset _focusShownUntil;
+    /// <summary>How long the focus line shows at a match's start.</summary>
+    public static readonly TimeSpan FocusShownFor = TimeSpan.FromSeconds(60);
+
+    /// <summary>Sets the next game's focus; null clears it (nothing stands out, or too few games).</summary>
+    public void SetNextFocus(NextFocus? focus)
+    {
+        _nextFocus = focus;
+        if (_isDemo) return;
+        ShowFocus(focus);
+    }
+
+    /// <summary>A match turned out not to be a standard game (Street Brawl): no focus line, nothing to judge.</summary>
+    public void CancelFocus(long matchId)
+    {
+        _focusByMatch.TryRemove(matchId, out _);
+        Pace.Focus = "";
+    }
+
+    /// <summary>The demo lobby's focus: shown in the Overview, and remembered as the demo match's so its report judges it.</summary>
+    public void SetDemoFocus(NextFocus focus, long matchId)
+    {
+        _focusByMatch[matchId] = focus;
+        ShowFocus(focus);
+    }
+
+    private void ShowFocus(NextFocus? focus)
+    {
+        Focus.Goal = focus is null ? "" : char.ToUpperInvariant(focus.Goal[0]) + focus.Goal[1..];
+        Focus.Why = focus?.Why ?? "";
+        Focus.HasData = focus is not null;
+    }
+
+    /// <summary>
+    /// A match of yours started: its focus is remembered for the post-match report, and shown under the pace strip for
+    /// <see cref="FocusShownFor"/>. Not for a spectated match or Street Brawl.
+    /// </summary>
+    public void StartFocus(long matchId)
+    {
+        if (_nextFocus is not { } focus) return;
+        if (matchId > 0) _focusByMatch[matchId] = focus;
+        Pace.Focus = focus.Line;
+        _focusShownUntil = DateTimeOffset.UtcNow + FocusShownFor;
+    }
     /// <summary>Set by the match session; the session panel hides while it is true.</summary>
     public volatile bool InMatch;
     /// <summary>The live match's id while one is on (0 otherwise or when only the content log saw it), for marks.</summary>
@@ -198,6 +247,7 @@ public sealed class OverlayState
             if (_realSession is { } s) SetSession(s.View, s.Assets); else Session.HasData = false;
             if (_realLastMatch is { } m) SetLastMatch(m.Report, m.Assets); else LastMatch.HasData = false;
             if (_realWeekly is { } w) SetWeekly(w.Report, w.Assets); else Weekly.HasData = false;
+            ShowFocus(_nextFocus);
         }
         // The whole match stays in the meter (a sample every few seconds is a few thousand at most), so the live phases
         // can read your souls at 10:00 and 20:00 long after.
@@ -349,6 +399,14 @@ public sealed class OverlayState
         LastMatch.Footer = $"Match {r.MatchId} · {r.StartTime.ToLocalTime():ddd HH:mm}" +
                            (r.BenchmarkProvider is { } prov ? $" · benchmark: {prov} ({r.BenchmarkSampleSize} matches, badges {r.Bracket})" : "");
         LastMatch.Recap = _recaps.TryGetValue(r.MatchId, out var recap) ? "Spending: " + recap : "";
+        // The focus this match started with (1.1), judged from its record; none for a match the app did not see start.
+        if (_focusByMatch.TryGetValue(r.MatchId, out var focus) && !brawl)
+        {
+            var result = NextFocusPicker.Judge(focus, NextFocusPicker.Of(r.Mine, r.Duration, assets.ItemCost), r.Duration);
+            LastMatch.Focus = NextFocusPicker.ResultLine(focus, result);
+            LastMatch.FocusHit = result.Hit switch { true => 1, false => -1, _ => null };
+        }
+        else { LastMatch.Focus = ""; LastMatch.FocusHit = null; }
         LastMatch.Won = r.Won;
         LastMatch.HasData = true;
     }
@@ -364,6 +422,7 @@ public sealed class OverlayState
         Pace.Unspent = UnspentSouls.Line(LatestSample, UnspentThreshold, HauntedThreshold) ?? "";
         Pace.Loss = LatestSample is { } newest ? Recap.LossLine(newest.GameTime) ?? "" : "";
         if (Pace.Mark.Length > 0 && DateTimeOffset.UtcNow > _markShownUntil) Pace.Mark = "";
+        if (Pace.Focus.Length > 0 && DateTimeOffset.UtcNow > _focusShownUntil) Pace.Focus = "";
         foreach (var (slot, i) in Pace.PhaseSlots.Select((s, i) => (s, i)))
         {
             var p = live.FirstOrDefault(r => (int)r.Phase == i);

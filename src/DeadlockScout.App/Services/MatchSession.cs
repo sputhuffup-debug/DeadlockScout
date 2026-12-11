@@ -217,6 +217,7 @@ public sealed class MatchSession : IDisposable
             _state.HauntedThreshold = ctx.Spectating ? 0 : _settings.CurrentValue.Coaching.HauntedSouls;
             _state.Recap = new SoulsRecap(ctx.Spectating ? 0 : _settings.CurrentValue.Coaching.UnspentSouls);
             var soulsTask = ctx.Spectating ? Task.CompletedTask : PumpSoulsAsync(ctx, ct);
+            if (!ctx.Spectating) _state.StartFocus(ctx.MatchId); // the next-game focus for the first minute (1.1)
             var roster = await _feed.WaitForRosterAsync(ctx, ct);
             // No player at all: the broadcast was never reached (on Nov 18 deadlock-api's live/url timed out and the match
             // went on as "Live" with every card empty). Say so and start the feed again, a few times, further apart each time (1.0.2, 1.0.6).
@@ -245,6 +246,7 @@ public sealed class MatchSession : IDisposable
             _state.ScoutVisibleUntil = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(_settings.CurrentValue.Overlay.ScoutAutoSeconds);
             // Street Brawl (4v4, 8 players; 1.0.7): the benchmarks are standard games' curves, so none is loaded.
             bool brawl = roster.Players.Count is > 0 and <= StreetBrawlPlayers;
+            if (brawl) _state.CancelFocus(ctx.MatchId); // the focus is about standard games
             if (brawl) _log.LogInformation("Match {MatchId} is Street Brawl ({Players} players): no standard-game benchmarks", ctx.MatchId, roster.Players.Count);
             _state.Status.Phase = noRoster ? "No broadcast for this match: scouting and enemy pace are off; your own pace runs on OCR"
                 : brawl ? (ctx.Spectating ? "Spectating Street Brawl" : "Live · Street Brawl (no standard-game pace comparison)")

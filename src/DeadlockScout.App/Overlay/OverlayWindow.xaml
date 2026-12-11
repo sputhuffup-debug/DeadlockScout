@@ -257,6 +257,9 @@
                                Visibility="{Binding Pace.Loss, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
                     <TextBlock Text="{Binding Pace.Mark}" FontSize="11.5" Foreground="{StaticResource Gold}" Margin="0,1,0,0"
                                Visibility="{Binding Pace.Mark, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
+                    <!-- The next-game focus, for the first minute of a match (1.1) -->
+                    <TextBlock Text="{Binding Pace.Focus}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Gold}" Margin="0,1,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding Pace.Focus, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
                     <TextBlock Text="{Binding Pace.Unspent}" FontSize="11.5" Foreground="{StaticResource Gold}" Margin="0,1,0,0" TextWrapping="Wrap"
                                ToolTip="Souls you have not spent yet: they do nothing in a fight. Settings → Overlay sets the threshold"
                                Visibility="{Binding Pace.Unspent, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>

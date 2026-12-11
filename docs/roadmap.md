@@ -605,10 +605,13 @@ New coaching:
   the ability maxed first, pooling every complete order that maxes it first (a whole order rarely repeats), each choice
   with at least 100 games; your points come from the match record's item list, where each ability point is its own
   entry (checked on a real match).*
-- [ ] **Focus for the next game**: one card in Overview and over the match history that picks your weakest area over
+- [x] **Focus for the next game**: one card in Overview and over the match history that picks your weakest area over
   your last 20 standard games against the rank gate (laning pace, laning deaths, unspent souls at deaths, fight
   stats, last hits) and gives one target for the next game; at match start the overlay shows it for 60 s under the
-  pace strip ("Focus: one laning death at most"), and the post-match report says whether you hit it.
+  pace strip ("Focus: one laning death at most"), and the post-match report says whether you hit it. *Dec 11: each
+  area is weighed by how far it is past its own line (laning pace and damage 5% and 10% behind the gate, trooper kills
+  10%, a laning death a game, a quarter of deaths with 3k+ unspent), with 6 games that can say; worked out between
+  matches by the session refresh; a Street Brawl match drops the line and is not judged.*
 
 **Gate:** three real matches on 1.1: the fight stats, last hits and ability order cards fill in for each, and the
 focus line shows at the start and is judged at the end.

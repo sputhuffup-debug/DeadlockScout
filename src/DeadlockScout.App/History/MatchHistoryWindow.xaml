@@ -529,6 +529,14 @@
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="Body">
+                <!-- The next game's focus (1.1): the same as the main window's, from your last 20 games against your rank gate -->
+                <Border Style="{StaticResource Card}" Padding="16,12" Visibility="{Binding HasFocus, Converter={x:Static vm:Converters.VisibleIfTrue}}">
+                    <StackPanel>
+                        <TextBlock Text="NEXT GAME FOCUS" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{Binding FocusGoal}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Gold}" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                        <TextBlock Text="{Binding FocusWhy}" Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
                 <!-- The hero page (0.8): with one hero picked, its headline; every section below is of its games -->
                 <Border Style="{StaticResource Card}" Padding="16,12" BorderBrush="{StaticResource Gold}" BorderThickness="1"
                         Visibility="{Binding HasHero, Converter={x:Static vm:Converters.VisibleIfTrue}}">
