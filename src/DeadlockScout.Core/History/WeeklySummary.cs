@@ -153,9 +153,9 @@ public static class WeeklySummary
     {
         if (targets.Any)
         {
-            // The phase target needs a rank gate the summary does not load, so only the other two are judged here.
+            // The phase target needs a rank gate the summary does not load, so only the others are judged here.
             var checks = week.Select(g => (IReadOnlyList<TargetCheck>)Targets.Check(targets with { FixPhase = null },
-                HistoryMath.FromZero(g.Detail?.Souls ?? Array.Empty<NetWorthPoint>()), g.Entry.Duration, g.Detail?.DeathTimes, Array.Empty<PhaseResult>())).ToList();
+                HistoryMath.FromZero(g.Detail?.Souls ?? Array.Empty<NetWorthPoint>()), g.Entry.Duration, g.Detail?.DeathTimes, Array.Empty<PhaseResult>(), g.Detail?.At10)).ToList();
             var worst = Targets.Rates(checks).Where(r => r.Games >= MinGames && r.Rate < TargetMiss).MinBy(r => r.Rate);
             if (worst is not null)
                 return new WeeklyFocus(FocusKind.Target, $"{Targets.Describe(worst.Kind, targets)}: hit in {worst.Hits} of {worst.Games} games last week.");

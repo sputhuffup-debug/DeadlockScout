@@ -594,9 +594,11 @@ New coaching:
   pools them, so the hero page shows the same over that hero's games. *Dec 11: the rank's rates come from the soul
   sources' 40-match sample (one cached call for both), not `analytics/hero-stats`, which has no minutes played (api
   note 45). Damage taken is shown but never judged: a frontliner is meant to take it.*
-- [ ] **Last hits and denies at 10:00**: the laning card adds your last hits and denies by 10:00 against the rank
-  gate's curve (`/v1/analytics/player-performance-curve`, creep kills and denies at 10:00), and the goals gain
-  "at least N last hits by 10:00".
+- [x] **Last hits and denies at 10:00**: the laning card adds your trooper kills and denies by 10:00 against the rank
+  gate, and the goals gain "at least N trooper kills by 10:00". *Dec 11: named trooper kills, since the match record's
+  per-sample `creep_kills` (the only count with a value at 10:00) is not its end-of-match `last_hits` (74 against 177
+  in the checked match); the rank's average comes from the soul sources' sample like the fight stats, read between the
+  samples either side of 10:00 (api note 45).*
 - [ ] **Ability order check**: on an opened game, the order you took your ability points against the best-winning
   complete order at your rank (`ability-order-stats`, already fetched for the build hint): "You maxed 2 first; at
   Oracle, maxing 1 first wins 54% over 1,820 games". Shown only when the gap is 3 points or more.

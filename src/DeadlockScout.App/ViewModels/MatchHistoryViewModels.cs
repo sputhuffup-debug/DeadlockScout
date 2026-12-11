@@ -137,6 +137,12 @@ public sealed class MatchHistoryViewModel : ObservableObject
     public string FightVerdict { get => _fightVerdict; private set => Set(ref _fightVerdict, value); }
     public bool HasFight { get => _hasFight; private set => Set(ref _hasFight, value); }
     public ObservableCollection<PhaseCardViewModel> FightCards { get; } = new();
+    private string _at10Verdict = "";
+    private double? _at10Delta;
+    /// <summary>"By 10:00: 36 trooper kills and 4 denies a game, Oracle 41 and 5 (−12%, −20%) · 7 games" (1.1).</summary>
+    public string At10Verdict { get => _at10Verdict; private set => Set(ref _at10Verdict, value); }
+    /// <summary>The trooper kills' gap, for the verdict's colour.</summary>
+    public double? At10Delta { get => _at10Delta; private set => Set(ref _at10Delta, value); }
     private string _deathTitle = "", _deathVerdict = "";
     private bool _hasDeaths;
     public string DeathTitle { get => _deathTitle; private set => Set(ref _deathTitle, value); }
@@ -180,7 +186,7 @@ public sealed class MatchHistoryViewModel : ObservableObject
 
     // ---- Goals: your targets, edited here, and how often each was hit over the page's games ----
     private TargetSettings _targets = new();
-    private string _targetSpmText = "", _targetDeathsText = "", _targetsVerdict = "";
+    private string _targetSpmText = "", _targetDeathsText = "", _targetTroopersText = "", _targetsVerdict = "";
     private TrendOption? _targetPhase;
     private bool _hasTargetRates;
     /// <summary>The targets as last applied; <see cref="ReadTargets"/> turns the editors into new ones.</summary>
@@ -189,6 +195,8 @@ public sealed class MatchHistoryViewModel : ObservableObject
     public string TargetSpmText { get => _targetSpmText; set => Set(ref _targetSpmText, value); }
     /// <summary>"1": the most deaths before 10:00; empty is off.</summary>
     public string TargetDeathsText { get => _targetDeathsText; set => Set(ref _targetDeathsText, value); }
+    /// <summary>The fewest troopers killed by 10:00 (1.1); blank is off.</summary>
+    public string TargetTroopersText { get => _targetTroopersText; set => Set(ref _targetTroopersText, value); }
     public ObservableCollection<TrendOption> TargetPhases { get; } = new()
     {
         new TrendOption("Off", -1), new TrendOption(Phases.Name(GamePhase.Laning), (int)GamePhase.Laning),
@@ -205,6 +213,7 @@ public sealed class MatchHistoryViewModel : ObservableObject
         _targets = t;
         TargetSpmText = t.LaningSpm > 0 ? t.LaningSpm.ToString() : "";
         TargetDeathsText = t.MaxLaningDeaths is { } d ? d.ToString() : "";
+        TargetTroopersText = t.MinTrooperKills > 0 ? t.MinTrooperKills.ToString() : "";
         TargetPhase = TargetPhases.First(o => o.Value == (t.FixPhase is { } p ? (int)p : -1));
         RefreshTargets();
     }
@@ -215,6 +224,7 @@ public sealed class MatchHistoryViewModel : ObservableObject
         LaningSpm = int.TryParse(TargetSpmText.Trim(), out var spm) && spm > 0 ? spm : 0,
         MaxLaningDeaths = int.TryParse(TargetDeathsText.Trim(), out var d) && d >= 0 ? d : null,
         FixPhase = TargetPhase is { Value: >= 0 } o ? (GamePhase)o.Value : null,
+        MinTrooperKills = int.TryParse(TargetTroopersText.Trim(), out var k) && k > 0 ? k : 0,
     };
 
     /// <summary>Checks every game against the targets and pools the hit rates (newest first).</summary>
@@ -438,6 +448,16 @@ public sealed class MatchHistoryViewModel : ObservableObject
                 ? $"Level with or ahead of {rank} from every source."
                 : $"Not enough games to name the source that costs you the most yet.";
         HasSources = true;
+    }
+
+    /// <summary>Averages every game's troopers killed and denies by 10:00 against <paramref name="rank"/> (1.1).</summary>
+    public void RefreshAt10(string rank)
+    {
+        var avg = rank.Length == 0 ? null : LaneAt10.Average(Games.Select(g => g.At10Result).OfType<LaneAt10Result>());
+        At10Delta = avg?.TrooperDelta;
+        At10Verdict = avg is not { } a ? ""
+            : $"By 10:00: {a.TrooperKills:0} trooper kills and {a.Denies:0.#} denies a game, {rank} {a.RankTrooperKills:0} and {a.RankDenies:0.#}" +
+              $" ({Format.Signed(a.TrooperDelta ?? 0)}, {Format.Signed(a.DenyDelta ?? 0)}) · {a.Games} {(a.Games == 1 ? "game" : "games")}";
     }
 
     /// <summary>Pools every game's fight numbers against <paramref name="rank"/> (1.1); clears the card when there are none.</summary>
@@ -1039,7 +1059,7 @@ public sealed class GameCardViewModel : ObservableObject
     {
         _targets = t;
         TargetChips.Clear();
-        TargetChecks = t.Any ? Core.History.Targets.Check(t, Souls, Duration, Detail?.DeathTimes, PhaseResults) : Array.Empty<TargetCheck>();
+        TargetChecks = t.Any ? Core.History.Targets.Check(t, Souls, Duration, Detail?.DeathTimes, PhaseResults, Detail?.At10) : Array.Empty<TargetCheck>();
         foreach (var c in TargetChecks) TargetChips.Add(PhaseChipViewModel.Target(c, t));
     }
 
@@ -1071,6 +1091,22 @@ public sealed class GameCardViewModel : ObservableObject
         SourceChips.Clear();
         SourceResults = rank.Length == 0 ? Array.Empty<SourceResult>() : SoulSourceStats.Of(Detail?.Sources, _netWorth, Duration, rates);
         foreach (var r in SourceResults) SourceChips.Add(PhaseChipViewModel.Source(r, rank));
+    }
+
+    /// <summary>This game's troopers killed and denies by 10:00 against the gate's rank (1.1); null without one.</summary>
+    public LaneAt10Result? At10Result { get; private set; }
+    public ObservableCollection<PhaseChipViewModel> At10Chips { get; } = new();
+
+    /// <summary>Sets this game's 10:00 counts against <paramref name="rates"/> (the rank's on this hero); null clears them.</summary>
+    public void SetAt10(LaneRates? rates, string rank)
+    {
+        At10Chips.Clear();
+        At10Result = rank.Length == 0 || Duration < Core.History.Targets.LaningEnd ? null : LaneAt10.Of(Detail?.At10, rates);
+        if (At10Result is not { } r) return;
+        At10Chips.Add(PhaseChipViewModel.Count("TROOPERS BY 10:00", r.TrooperKills, r.RankTrooperKills, r.TrooperDelta,
+            $"Troopers you killed by 10:00 (the match record's creep kills, which count fewer than its last hits): {r.TrooperKills:0}, {rank} {r.RankTrooperKills:0}"));
+        At10Chips.Add(PhaseChipViewModel.Count("DENIES BY 10:00", r.Denies, r.RankDenies, r.DenyDelta,
+            $"Denies by 10:00: {r.Denies:0}, {rank} {r.RankDenies:0.#}"));
     }
 
     /// <summary>This game's fight numbers against the gate's rank (1.1); empty without one.</summary>
@@ -1269,7 +1305,12 @@ public sealed class PhaseChipViewModel
         Core.History.Targets.Describe(c.Kind, t) + c.Hit switch
         {
             true => ": hit", false => ": missed",
-            _ => c.Kind == TargetKind.Phase ? ": pick a rank gate to check it" : ": this game does not reach 10:00 or has no timeline",
+            _ => c.Kind switch
+            {
+                TargetKind.Phase => ": pick a rank gate to check it",
+                TargetKind.LaningTroopers => ": this game does not reach 10:00 or has no trooper counts",
+                _ => ": this game does not reach 10:00 or has no timeline",
+            },
         });
 
     /// <summary>A death: when, and the souls carried unspent; red when they would have bought a big item.</summary>
@@ -1285,6 +1326,10 @@ public sealed class PhaseChipViewModel
         SoulSourceStats.Name(r.Source).ToUpperInvariant(), r.Delta,
         $"{SoulSourceStats.Name(r.Source)} ({SoulSourceStats.Holds(r.Source)}): you {r.Spm:0}/min, {rank} {r.ExpectedSpm:0}/min · " +
         $"{Format.SignedCount((int)Math.Round(r.Gained - r.Expected))} souls");
+
+    /// <summary>A count against the rank's: "38 · −7%".</summary>
+    public static PhaseChipViewModel Count(string label, double mine, double rank, double? delta, string tooltip)
+        => new(label, $"{mine:0} · {(delta is { } d ? Format.Signed(d) : "–")}", delta, tooltip);
 
     /// <summary>A fight number in one game against the rank; damage taken shows its gap uncoloured.</summary>
     public static PhaseChipViewModel Fight(FightResult r, string rank) => new(

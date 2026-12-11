@@ -69,7 +69,8 @@ public sealed record MatchDetail(
     IReadOnlyList<MatchItem>? Purchases = null,
     SoulSources? Sources = null,
     IReadOnlyList<DeathRecord>? DeathTimes = null,
-    FightStats? Fight = null);
+    FightStats? Fight = null,
+    LaneCounts? At10 = null);
 
 /// <param name="Series">Their net worth through the match (0.6), for "net worth at any moment"; null in details cached before.</param>
 public sealed record HistoryPlayer(uint AccountId, int HeroId, int Kills, int Deaths, int Assists, int NetWorth, bool IsMe,

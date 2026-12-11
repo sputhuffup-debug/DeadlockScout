@@ -62,7 +62,8 @@ public static class HistoryMath
             (mine.Items ?? Array.Empty<MatchItem>()).OrderBy(i => i.BoughtAt).ToList(),
             mine.Sources,
             mine.DeathTimes,
-            mine.Fight);
+            mine.Fight,
+            mine.At10);
     }
 
     /// <summary>

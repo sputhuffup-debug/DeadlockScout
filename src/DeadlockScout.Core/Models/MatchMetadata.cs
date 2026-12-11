@@ -37,7 +37,15 @@ public sealed record MatchPlayer(
     // When they died and for how long; null when the call did not ask for the death columns.
     IReadOnlyList<DeathRecord>? DeathTimes = null,
     // Their fight numbers by the end of the match (1.1); null when the call did not ask for those columns.
-    FightStats? Fight = null);
+    FightStats? Fight = null,
+    // Troopers killed and denies by 10:00 (1.1); null when the call did not ask for those columns or the match was shorter.
+    LaneCounts? At10 = null);
+
+/// <summary>
+/// Troopers killed (the match record's <c>creep_kills</c>, not its end-of-match <c>last_hits</c>, which counts more) and
+/// denies by 10:00, read off the per-sample series between the samples either side of it (1.1).
+/// </summary>
+public sealed record LaneCounts(int TrooperKills, int Denies);
 
 /// <summary>
 /// A player's fight numbers at the match's last <c>stats</c> sample (1.1): damage to heroes, damage to objectives
