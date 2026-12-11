@@ -575,6 +575,37 @@ any of them calls for ships as 1.0.1 or later.*
 **Gate:** a fresh Windows PC installs 1.0, plays three matches with every panel working, and updates to 1.0.1.
 *Not yet run (see the note at the top): the fresh-PC dry run in `docs/release.md` is how.*
 
+## 1.1 · Coaching on fights and farm, and fixes from real use
+
+*Dec 10, 2026: the owner picked fixes from real use and new coaching for 1.1 (not Street Brawl pace). Standard games
+only, like the rest of the coaching. Each line is one PR; fixes found in play ship as 1.0.x/1.1.x patches between
+them and do not need a line.*
+
+Fixes from real use:
+
+- [ ] Copy check results gains the live feed's last match (live/url tokens spent and waited for, roster retries, how
+  long the roster took, which stream it ended on) and OCR's read rate per box, so a report from a bad night needs no
+  log upload.
+
+New coaching:
+
+- [ ] **Fight stats against your rank**: on an opened game, your player damage, objective damage, damage taken and
+  accuracy per minute against your hero's average at the rank gate (`/v1/analytics/hero-stats` with the gate's
+  badges, cached per patch), each a chip with its gap; the hero page shows the same over your last 20 games on it.
+- [ ] **Last hits and denies at 10:00**: the laning card adds your last hits and denies by 10:00 against the rank
+  gate's curve (`/v1/analytics/player-performance-curve`, creep kills and denies at 10:00), and the goals gain
+  "at least N last hits by 10:00".
+- [ ] **Ability order check**: on an opened game, the order you took your ability points against the best-winning
+  complete order at your rank (`ability-order-stats`, already fetched for the build hint): "You maxed 2 first; at
+  Oracle, maxing 1 first wins 54% over 1,820 games". Shown only when the gap is 3 points or more.
+- [ ] **Focus for the next game**: one card in Overview and over the match history that picks your weakest area over
+  your last 20 standard games against the rank gate (laning pace, laning deaths, unspent souls at deaths, fight
+  stats, last hits) and gives one target for the next game; at match start the overlay shows it for 60 s under the
+  pace strip ("Focus: one laning death at most"), and the post-match report says whether you hit it.
+
+**Gate:** three real matches on 1.1: the fight stats, last hits and ability order cards fill in for each, and the
+focus line shows at the start and is judged at the end.
+
 ## After 1.0
 
 Not part of the release; picked up only once 1.0 has shipped. First come 1.0's own gate and the open checks
