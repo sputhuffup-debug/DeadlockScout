@@ -589,9 +589,11 @@ Fixes from real use:
 
 New coaching:
 
-- [ ] **Fight stats against your rank**: on an opened game, your player damage, objective damage, damage taken and
-  accuracy per minute against your hero's average at the rank gate (`/v1/analytics/hero-stats` with the gate's
-  badges, cached per patch), each a chip with its gap; the hero page shows the same over your last 20 games on it.
+- [x] **Fight stats against your rank**: on an opened game, your player damage, objective damage, damage taken and
+  accuracy per minute against your hero's average at the rank gate, each a chip with its gap; a card over the page
+  pools them, so the hero page shows the same over that hero's games. *Dec 11: the rank's rates come from the soul
+  sources' 40-match sample (one cached call for both), not `analytics/hero-stats`, which has no minutes played (api
+  note 45). Damage taken is shown but never judged: a frontliner is meant to take it.*
 - [ ] **Last hits and denies at 10:00**: the laning card adds your last hits and denies by 10:00 against the rank
   gate's curve (`/v1/analytics/player-performance-curve`, creep kills and denies at 10:00), and the goals gain
   "at least N last hits by 10:00".

@@ -61,7 +61,8 @@ public static class HistoryMath
             mine.NetWorthSeries,
             (mine.Items ?? Array.Empty<MatchItem>()).OrderBy(i => i.BoughtAt).ToList(),
             mine.Sources,
-            mine.DeathTimes);
+            mine.DeathTimes,
+            mine.Fight);
     }
 
     /// <summary>

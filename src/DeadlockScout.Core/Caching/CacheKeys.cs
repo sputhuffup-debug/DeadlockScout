@@ -23,8 +23,11 @@ public static class CacheKeys
     public static string MatchMetadata(long matchId) => $"meta:{matchId}";
     public static string AnalyticsCurve(int hero, RankBracket b, string patch) => $"pace:a:{hero}:{b}:{patch}";
     public static string MetadataCurve(int hero, RankBracket b, string patch) => $"pace:m:{hero}:{b}:{patch}";
-    /// <summary>A rank's souls a minute by source on a hero, from the same sample as the metadata curve.</summary>
-    public static string SourceRates(int hero, RankBracket b, string patch) => $"src:{hero}:{b}:{patch}";
+    /// <summary>
+    /// A rank's souls a minute by source and its fight rates on a hero (1.1: one entry for both, replacing <c>src:</c>),
+    /// from the same sample as the metadata curve.
+    /// </summary>
+    public static string RankRates(int hero, RankBracket b, string patch) => $"rates:{hero}:{b}:{patch}";
     public static string PersonalCurve(int hero, uint me) => $"pace:p:{hero}:{me}";
     public static string ItemStats(int hero, RankBracket b, string patch) => $"items:{hero}:{b}:{patch}";
     public static string ItemTimings(int hero, RankBracket b, string patch) => $"itime:{hero}:{b}:{patch}";
@@ -45,8 +48,9 @@ public static class CacheKeys
     public static string RecentForm(uint accountId, int hero) => $"form:{accountId}:{hero}";
     /// <summary>One finished match as the match history shows it, for you; a processed match never changes.</summary>
     // md5 (0.6): every player's net worth series kept for "net worth at any moment"; md6 (0.7): every player's assigned
-    // lane kept for the lane graph. Older entries are fetched again once.
-    public static string MatchDetail(uint me, long matchId) => $"md6:{me}:{matchId}";
+    // lane kept for the lane graph; md7 (1.1): your fight numbers (damage, objective damage, damage taken, shots). Older
+    // entries are fetched again once.
+    public static string MatchDetail(uint me, long matchId) => $"md7:{me}:{matchId}";
     /// <summary>The matches the app saw you play in the last few days (console log ids), for the history's processing cards.</summary>
     public static string Played(uint me) => $"played:{me}";
     /// <summary>A played match's history row built from its metadata, while the API's history does not list it yet.</summary>

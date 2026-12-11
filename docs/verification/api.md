@@ -425,6 +425,14 @@ What only a player's PC can confirm, in the order that costs least. Each closes 
     `account_id` and `personaname` alone and keeps only the name (`PlayerName`), so the realname, country and friends
     list never reach the cache. Whether the session view names the player's own friends right stays check 21.
 
+45. **The fight columns seen live** (Dec 11, 2026, from the cloud session, for 1.1's fight stats). The bulk
+    `matches/metadata` call on one recently fetched public match with `extra_player_columns=stats.player_damage,
+    stats.boss_damage,stats.player_damage_taken,stats.shots_hit,stats.shots_missed,stats.time_stamp_s` answered each
+    as a flat `stats_<field>` array per player, one value per sample, cumulative, the last at the match's end (e.g.
+    damage 12,199 → 16,478 → 24,652 at 20:00, 25:00, 29:20). Only the shapes were kept; no id or name. The analytics
+    `hero-stats` rows have damage and shot totals too but no minutes played, so the rank's rates come from the same
+    40-match sample as the soul sources instead.
+
 ## Still open (needs a real match on the current build)
 
 - [x] A full match through the Direct feed in the app, end to end: the player's 35:51 match of Oct 29, 2026 (note 23).

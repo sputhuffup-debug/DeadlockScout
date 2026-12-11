@@ -40,6 +40,8 @@ public partial class MatchHistoryWindow : Window
     private readonly Func<int, int, CancellationToken, Task<IReadOnlyList<CounterItem>>>? _counterItems;
     private readonly Dictionary<(int Mine, int Enemy), Task<IReadOnlyList<CounterItem>?>> _counterCache = new();
     private readonly Func<int, int, CancellationToken, Task<SourceRates?>>? _sourceRates;
+    private readonly Func<int, int, CancellationToken, Task<FightRates?>>? _fightRates;
+    private readonly Dictionary<(int Hero, int Tier), FightRates?> _fightCache = new();
     private readonly Action<TargetSettings>? _saveTargets;
     private readonly Action<int, string?>? _saveNote;
     private readonly Func<long, CancellationToken, Task>? _addMatch;
@@ -58,6 +60,7 @@ public partial class MatchHistoryWindow : Window
     /// <param name="itemTimings">A rank tier's average buy time of each item on a hero (hero id, tier), for the item timings.</param>
     /// <param name="counterItems">The counter items for your hero against an enemy hero (your hero id, theirs), for the counter notes.</param>
     /// <param name="sourceRates">A rank tier's souls a minute by source on a hero (hero id, tier), for the soul sources.</param>
+    /// <param name="fightRates">A rank tier's fight rates on a hero (hero id, tier), for the fight stats (1.1).</param>
     /// <param name="targets">Your targets, checked against every game; <paramref name="saveTargets"/> writes edits back to settings.</param>
     /// <param name="notes">Your matchup notes by hero id; <paramref name="saveNote"/> writes one back to settings (empty removes it).</param>
     public MatchHistoryWindow(MatchHistoryService? service, AssetCatalog assets, ItemIcons? icons, uint me,
@@ -72,8 +75,10 @@ public partial class MatchHistoryWindow : Window
                               IReadOnlyDictionary<int, string>? notes = null, Action<int, string?>? saveNote = null,
                               Func<long, CancellationToken, Task>? addMatch = null,
                               Func<int, int, CancellationToken, Task<IReadOnlyList<ItemBucketStat>>>? itemStats = null,
-                              IReadOnlyDictionary<int, List<long>>? plans = null, Action<int, IReadOnlyList<long>?>? savePlan = null)
+                              IReadOnlyDictionary<int, List<long>>? plans = null, Action<int, IReadOnlyList<long>?>? savePlan = null,
+                              Func<int, int, CancellationToken, Task<FightRates?>>? fightRates = null)
     {
+        _fightRates = fightRates;
         _plans = plans ?? new Dictionary<int, List<long>>();
         _savePlan = savePlan;
         _itemStats = itemStats;
@@ -426,7 +431,7 @@ public partial class MatchHistoryWindow : Window
         string rank = tier > 0 && _goalCurves is not null ? RankGoal.Name(tier) : "";
         foreach (var card in _vm.Games.ToList())
         {
-            if (rank.Length == 0) { card.SetGoal(null, ""); card.SetItemTimings(null, ""); card.SetSources(null, ""); card.SetBuildReview(null, null, ""); continue; }
+            if (rank.Length == 0) { card.SetGoal(null, ""); card.SetItemTimings(null, ""); card.SetSources(null, ""); card.SetFight(null, ""); card.SetBuildReview(null, null, ""); continue; }
             (PaceCurve? Curve, string? Error) goal = (null, null);
             if (card.Souls.Count >= 2)
             {
@@ -435,6 +440,7 @@ public partial class MatchHistoryWindow : Window
             }
             var timings = card.Purchases.Count == 0 ? null : await ItemTimingsAsync(card.HeroId, tier);
             var sources = card.Detail?.Sources is null ? null : await SourceRatesAsync(card.HeroId, tier);
+            var fight = card.Detail?.Fight is null ? null : await FightRatesAsync(card.HeroId, tier);
             var stats = card.Purchases.Count == 0 ? null : await ItemStatsAsync(card.HeroId, tier);
             if (version != _goalVersion) return; // another rank was picked meanwhile
             if (goal.Error is { } error) card.SetGoalError(rank, error);
@@ -442,14 +448,32 @@ public partial class MatchHistoryWindow : Window
             card.SetItemTimings(timings, rank);
             card.SetBuildReview(timings, stats, rank);
             card.SetSources(sources, rank);
+            card.SetFight(fight, rank);
         }
         _vm.RefreshPhases(rank);
         _vm.RefreshSources(rank);
+        _vm.RefreshFight(rank);
         _vm.RefreshDeaths(rank);
         _vm.RefreshTargets(); // a phase target is checked against the gate's phases
         _vm.RefreshItemTimings(rank);
         _vm.RefreshBuild(rank);
         if (_icons is { Enabled: true }) { _iconTicks = 0; _iconTimer.Start(); } // the timing rows' item icons
+    }
+
+    /// <summary>The rank's fight rates on the hero: from the same cached sample as the soul sources.</summary>
+    private async Task<FightRates?> FightRatesAsync(int heroId, int tier)
+    {
+        if (_fightRates is null) return null;
+        if (_fightCache.TryGetValue((heroId, tier), out var cached)) return cached;
+        FightRates? rates = null;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            rates = await _fightRates(heroId, tier, cts.Token);
+        }
+        catch (Exception) { } // no sample for this hero and rank: the game shows no fight chips
+        _fightCache[(heroId, tier)] = rates;
+        return rates;
     }
 
     /// <summary>The rank's souls by source on the hero: one sample call the first time (then cached for the patch).</summary>
@@ -550,6 +574,15 @@ public partial class MatchHistoryWindow : Window
     /// Made-up souls by source for a demo game: light on troopers against the demo rank, about level elsewhere, varying a
     /// little from game to game.
     /// </summary>
+    /// <summary>Made-up fight numbers: damage a little under the demo gate's, objective damage over it, accuracy near it.</summary>
+    private static FightStats DemoFight(int minutes, int seed)
+    {
+        double wobble = (seed * 29 % 11 - 5) / 50.0;
+        int shots = (int)(minutes * (95 + seed % 7 * 4));
+        return new FightStats(PlayerDamage: (int)(minutes * 1060 * (1 + wobble)), ObjectiveDamage: (int)(minutes * 520 * (1 - wobble)),
+            DamageTaken: (int)(minutes * 1130 * (1 + wobble / 2)), ShotsHit: (int)(shots * (0.47 + wobble / 3)), ShotsMissed: shots - (int)(shots * (0.47 + wobble / 3)));
+    }
+
     private static SoulSources DemoSources(int netWorth, int seed)
     {
         double wobble = 0.015 * ((seed % 5) - 2);
@@ -576,6 +609,13 @@ public partial class MatchHistoryWindow : Window
             [SoulSource.Objectives] = perMinute * 0.12, [SoulSource.Other] = perMinute * 0.26,
         }, perMinute * 0.04, 40);
     }
+
+    /// <summary>A made-up rank's fight rates, for the screenshots: higher tiers deal a little more and hit a little more often.</summary>
+    public static FightRates DemoFightRates(int heroId, int tier) => new(heroId, new Dictionary<FightStat, double>
+    {
+        [FightStat.Damage] = 820 + 60 * tier, [FightStat.ObjectiveDamage] = 310 + 25 * tier,
+        [FightStat.DamageTaken] = 900 + 40 * tier, [FightStat.Accuracy] = 0.40 + 0.01 * tier,
+    }, 40);
 
     /// <summary>When the demo player usually buys an item (the first card's build times, or a steady pace for the others).</summary>
     private static double DemoBuyMinute(long item, int order) => item switch
@@ -692,7 +732,7 @@ public partial class MatchHistoryWindow : Window
                               P(1009, 10, 4, 8, 6, 24300, 1, true), P(1010, 12, 3, 6, 10, 22000, 4, true), P(1011, 14, 1, 6, 9, 19800, 6, true) };
         var first = new MatchDetail(1, 182, 14, 31, build.Where(b => b.Sold == 0).Select(b => b.Id).ToList(), 2, 6, 74, team, enemies, souls,
             build.Select(b => new MatchItem(b.Id, TimeSpan.FromMinutes(b.At), b.Sold > 0 ? TimeSpan.FromMinutes(b.Sold) : null)).ToList(),
-            DemoSources(31240, 1), DemoDeaths(3, 34, 1));
+            DemoSources(31240, 1), DemoDeaths(3, 34, 1), DemoFight(34, 1));
 
         // The rest: (hero, won, k, d, a, souls, minutes, hours ago, badge after).
         (int Hero, bool Won, int K, int D, int A, int Nw, int Min, double Ago, int Badge)[] rest =
@@ -718,7 +758,7 @@ public partial class MatchHistoryWindow : Window
             // Ivy was in every game lost (and Mo & Krill in some), so the page has heroes that beat you.
             var lineup = r.Won ? enemies : enemies.Select(p => p.HeroId == 14 ? p with { HeroId = 20 } : p.HeroId == 12 && id % 2 == 0 ? p with { HeroId = 18 } : p).ToArray();
             games.Add(new HistoryGame(entry, new MatchDetail(entry.MatchId, 150 + r.K * 4, 9, 29, held, 1 + (int)(id % 4), 6, r.Badge, team, lineup,
-                DemoSouls(r.Nw, r.Min, (int)id), bought, DemoSources(r.Nw, (int)id), DemoDeaths(r.D, r.Min, (int)id))));
+                DemoSouls(r.Nw, r.Min, (int)id), bought, DemoSources(r.Nw, (int)id), DemoDeaths(r.D, r.Min, (int)id), DemoFight(r.Min, (int)id))));
         }
         var entries = games.Select(g => g.Entry).ToList();
 

@@ -129,6 +129,14 @@ public sealed class MatchHistoryViewModel : ObservableObject
     public string SourceVerdict { get => _sourceVerdict; private set => Set(ref _sourceVerdict, value); }
     public bool HasSources { get => _hasSources; private set => Set(ref _hasSources, value); }
     public ObservableCollection<PhaseCardViewModel> SourceCards { get; } = new();
+    private string _fightTitle = "", _fightVerdict = "";
+    private bool _hasFight;
+    /// <summary>"FIGHTS AGAINST ORACLE · 12 GAMES" (1.1).</summary>
+    public string FightTitle { get => _fightTitle; private set => Set(ref _fightTitle, value); }
+    /// <summary>"Damage is where you trail Oracle most: 1,020/min against 1,240/min."</summary>
+    public string FightVerdict { get => _fightVerdict; private set => Set(ref _fightVerdict, value); }
+    public bool HasFight { get => _hasFight; private set => Set(ref _hasFight, value); }
+    public ObservableCollection<PhaseCardViewModel> FightCards { get; } = new();
     private string _deathTitle = "", _deathVerdict = "";
     private bool _hasDeaths;
     public string DeathTitle { get => _deathTitle; private set => Set(ref _deathTitle, value); }
@@ -430,6 +438,24 @@ public sealed class MatchHistoryViewModel : ObservableObject
                 ? $"Level with or ahead of {rank} from every source."
                 : $"Not enough games to name the source that costs you the most yet.";
         HasSources = true;
+    }
+
+    /// <summary>Pools every game's fight numbers against <paramref name="rank"/> (1.1); clears the card when there are none.</summary>
+    public void RefreshFight(string rank)
+    {
+        var games = Games.Select(g => g.FightResults).Where(r => r.Count > 0).ToList();
+        FightCards.Clear();
+        if (rank.Length == 0 || games.Count == 0) { HasFight = false; FightVerdict = ""; return; }
+        var totals = FightStatsMath.Total(games);
+        var weakest = FightStatsMath.Weakest(totals);
+        foreach (var t in totals) FightCards.Add(PhaseCardViewModel.Fight(t, rank, ReferenceEquals(t, weakest)));
+        FightTitle = $"FIGHTS AGAINST {rank.ToUpperInvariant()} · {games.Count} {(games.Count == 1 ? "GAME" : "GAMES")}";
+        FightVerdict = weakest is { } w
+            ? $"{FightStatsMath.Name(w.Stat)} is where you trail {rank} most: {FightStatsMath.FormatRate(w.Stat, w.Rate)} against {FightStatsMath.FormatRate(w.Stat, w.ExpectedRate)}."
+            : totals.Where(t => FightStatsMath.Judged(t.Stat)).All(t => t.Delta is null or >= -FightStatsMath.Level)
+                ? $"Level with or ahead of {rank} in damage, objective damage and accuracy."
+                : "Not enough games to name the weakest yet.";
+        HasFight = true;
     }
 
     /// <summary>Fills the rank list for <see cref="IncludeLowRanks"/> and selects <paramref name="tier"/> (0 for off).</summary>
@@ -1047,6 +1073,18 @@ public sealed class GameCardViewModel : ObservableObject
         foreach (var r in SourceResults) SourceChips.Add(PhaseChipViewModel.Source(r, rank));
     }
 
+    /// <summary>This game's fight numbers against the gate's rank (1.1); empty without one.</summary>
+    public IReadOnlyList<FightResult> FightResults { get; private set; } = Array.Empty<FightResult>();
+    public ObservableCollection<PhaseChipViewModel> FightChips { get; } = new();
+
+    /// <summary>Sets this game's fight numbers against <paramref name="rates"/> (the rank's on this hero); null clears them.</summary>
+    public void SetFight(FightRates? rates, string rank)
+    {
+        FightChips.Clear();
+        FightResults = rank.Length == 0 ? Array.Empty<FightResult>() : FightStatsMath.Of(Detail?.Fight, Duration, rates);
+        foreach (var r in FightResults) FightChips.Add(PhaseChipViewModel.Fight(r, rank));
+    }
+
     /// <summary>Laning, mid and late game against the gate; empty without one.</summary>
     public IReadOnlyList<PhaseResult> PhaseResults { get; private set; } = Array.Empty<PhaseResult>();
     public ObservableCollection<PhaseChipViewModel> PhaseChips { get; } = new();
@@ -1248,6 +1286,13 @@ public sealed class PhaseChipViewModel
         $"{SoulSourceStats.Name(r.Source)} ({SoulSourceStats.Holds(r.Source)}): you {r.Spm:0}/min, {rank} {r.ExpectedSpm:0}/min · " +
         $"{Format.SignedCount((int)Math.Round(r.Gained - r.Expected))} souls");
 
+    /// <summary>A fight number in one game against the rank; damage taken shows its gap uncoloured.</summary>
+    public static PhaseChipViewModel Fight(FightResult r, string rank) => new(
+        FightStatsMath.Name(r.Stat).ToUpperInvariant(),
+        r.Delta is { } d ? Format.Signed(d) : "–",
+        FightStatsMath.Judged(r.Stat) ? r.Delta : null,
+        $"{FightStatsMath.Name(r.Stat)} ({FightStatsMath.Holds(r.Stat)}): you {FightStatsMath.FormatRate(r.Stat, r.Rate)}, {rank} {FightStatsMath.FormatRate(r.Stat, r.ExpectedRate)}");
+
     public string Label { get; }
     public string Value { get; }
     public double? Delta { get; }
@@ -1269,15 +1314,16 @@ public sealed class PhaseCardViewModel
         Games = $"{t.Games} {(t.Games == 1 ? "game" : "games")}";
         IsWeakest = weakest;
     }
-    private PhaseCardViewModel(string name, string span, double? delta, string rates, double shortfallPerGame, int games, bool weakest, string? tooltip)
+    private PhaseCardViewModel(string name, string span, double? delta, string rates, double shortfallPerGame, int games, bool weakest, string? tooltip,
+                               string? deltaText = null, string? souls = null)
     {
         Name = name;
         Span = span;
         Delta = delta;
-        DeltaText = delta is { } d ? Format.Signed(d) : "–";
+        DeltaText = deltaText ?? (delta is { } d ? Format.Signed(d) : "–");
         Rates = rates;
         int perGame = (int)Math.Round(shortfallPerGame);
-        Souls = perGame > 0 ? $"{Format.Count(perGame)} souls a game behind" : $"{Format.Count(-perGame)} souls a game ahead";
+        Souls = souls ?? (perGame > 0 ? $"{Format.Count(perGame)} souls a game behind" : $"{Format.Count(-perGame)} souls a game ahead");
         Games = $"{games} {(games == 1 ? "game" : "games")}";
         IsWeakest = weakest;
         Tooltip = tooltip;
@@ -1303,6 +1349,14 @@ public sealed class PhaseCardViewModel
         // Two lines: five cards in a row are too narrow for both rates on one, which broke after the slash.
         SoulSourceStats.Name(t.Source).ToUpperInvariant(), "", t.Delta, $"you {t.Spm:0}/min\n{rank} {t.ExpectedSpm:0}/min",
         t.ShortfallPerGame, t.Games, costliest, $"{SoulSourceStats.Name(t.Source)}: {SoulSourceStats.Holds(t.Source)}");
+
+    /// <summary>A fight number over the page's games, in the same card; the weakest is outlined, damage taken never coloured.</summary>
+    public static PhaseCardViewModel Fight(FightTotal t, string rank, bool weakest) => new(
+        FightStatsMath.Name(t.Stat).ToUpperInvariant(), "", FightStatsMath.Judged(t.Stat) ? t.Delta : null,
+        $"you {FightStatsMath.FormatRate(t.Stat, t.Rate)}\n{rank} {FightStatsMath.FormatRate(t.Stat, t.ExpectedRate)}",
+        0, t.Games, weakest, $"{FightStatsMath.Name(t.Stat)}: {FightStatsMath.Holds(t.Stat)}",
+        deltaText: t.Delta is { } d ? Format.Signed(d) : "–",
+        souls: t.Stat == FightStat.DamageTaken ? "shown, not judged" : "");
 
     public string Name { get; }
     public string Span { get; }

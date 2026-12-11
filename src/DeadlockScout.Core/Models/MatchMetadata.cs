@@ -35,7 +35,18 @@ public sealed record MatchPlayer(
     // Where their souls came from by the end of the match; null when the call did not ask for the gold columns.
     SoulSources? Sources = null,
     // When they died and for how long; null when the call did not ask for the death columns.
-    IReadOnlyList<DeathRecord>? DeathTimes = null);
+    IReadOnlyList<DeathRecord>? DeathTimes = null,
+    // Their fight numbers by the end of the match (1.1); null when the call did not ask for those columns.
+    FightStats? Fight = null);
+
+/// <summary>
+/// A player's fight numbers at the match's last <c>stats</c> sample (1.1): damage to heroes, damage to objectives
+/// (guardians, walkers, the patron, the mid boss), damage taken from heroes, and shots that hit and missed.
+/// </summary>
+public sealed record FightStats(int PlayerDamage, int ObjectiveDamage, int DamageTaken, int ShotsHit, int ShotsMissed)
+{
+    public int Shots => ShotsHit + ShotsMissed;
+}
 
 /// <summary>One death: its game time and how long the player waited to respawn (the metadata's <c>death_details</c>).</summary>
 public sealed record DeathRecord(TimeSpan At, TimeSpan Duration);

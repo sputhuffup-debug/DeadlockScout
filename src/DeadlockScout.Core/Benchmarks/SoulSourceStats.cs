@@ -120,9 +120,13 @@ public static class SoulSourceStats
         => totals.Where(t => t.Games >= MinGamesForWeakest && t.ShortfallPerGame > 0).OrderByDescending(t => t.ShortfallPerGame).FirstOrDefault();
 }
 
+/// <summary>A rank's souls by source and its fight rates on one hero, from one sample; either is null without data.</summary>
+public sealed record RankRates(SourceRates? Sources, FightRates? Fight);
+
 /// <summary>
-/// A rank's souls by source on a hero: one bulk metadata call (the same sample the metadata pace benchmark uses, with the
-/// gold columns), reduced on fetch and cached for the patch. Background priority, like the sample itself.
+/// A rank's souls by source and fight rates on a hero: one bulk metadata call (the same sample the metadata pace benchmark
+/// uses, with the gold and fight columns), reduced on fetch to both and cached for the patch. Background priority, like the
+/// sample itself.
 /// </summary>
 public sealed class SoulSourceService
 {
@@ -142,13 +146,23 @@ public sealed class SoulSourceService
     }
 
     public async Task<SourceRates?> GetAsync(int heroId, RankBracket bracket, CancellationToken ct)
+        => (await RatesAsync(heroId, bracket, ct).ConfigureAwait(false)).Sources;
+
+    /// <summary>The rank's fight rates on the hero (1.1), from the same cached sample as <see cref="GetAsync"/>.</summary>
+    public async Task<FightRates?> GetFightAsync(int heroId, RankBracket bracket, CancellationToken ct)
+        => (await RatesAsync(heroId, bracket, ct).ConfigureAwait(false)).Fight;
+
+    private async Task<RankRates> RatesAsync(int heroId, RankBracket bracket, CancellationToken ct)
     {
         var patch = await _patch.GetAsync(ct).ConfigureAwait(false);
-        // A rank with no sample is cached too (as an empty rate), so a window does not ask again for it.
-        var rates = await _cache.GetOrCreateAsync(CacheKeys.SourceRates(heroId, bracket, patch), _ttl,
-            async c => SoulSourceStats.Rates(heroId, await _api.SampleMatchesAsync(heroId, bracket, _sampleSize, c).ConfigureAwait(false))
-                       ?? new SourceRates(heroId, new Dictionary<SoulSource, double>(), 0, 0),
+        // A rank with no sample is cached too (as empty rates), so a window does not ask again for it.
+        var rates = await _cache.GetOrCreateAsync(CacheKeys.RankRates(heroId, bracket, patch), _ttl,
+            async c =>
+            {
+                var sample = await _api.SampleMatchesAsync(heroId, bracket, _sampleSize, c).ConfigureAwait(false);
+                return new RankRates(SoulSourceStats.Rates(heroId, sample), FightStatsMath.Rates(heroId, sample));
+            },
             staleWhileRevalidate: true, ct).ConfigureAwait(false);
-        return rates.Players > 0 ? rates : null;
+        return new RankRates(rates.Sources is { Players: > 0 } s ? s : null, rates.Fight is { Players: > 0 } f ? f : null);
     }
 }

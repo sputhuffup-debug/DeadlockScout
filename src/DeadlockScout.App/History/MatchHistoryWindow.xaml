@@ -322,6 +322,10 @@
                             <ItemsControl ItemsSource="{Binding SourceChips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,4,0,0">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             </ItemsControl>
+                            <!-- Damage, objective damage, damage taken and accuracy against the gate's rank (1.1) -->
+                            <ItemsControl ItemsSource="{Binding FightChips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,4,0,0">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
                             <!-- Each death: when, and the souls carried unspent (red at 3k+); the gate's gain meanwhile in the line -->
                             <TextBlock Text="{Binding DeathsText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding DeathsText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
@@ -824,6 +828,17 @@
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
                         <TextBlock Text="{Binding SourceVerdict}" FontWeight="SemiBold" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <!-- Damage, objective damage, damage taken and accuracy over the page's games against the rank gate (1.1) -->
+                <Border Style="{StaticResource Card}" Padding="16,12"
+                        Visibility="{Binding HasFight, Converter={x:Static vm:Converters.VisibleIfTrue}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding FightTitle}" Style="{StaticResource Caption}"/>
+                        <ItemsControl ItemsSource="{Binding FightCards}" ItemTemplate="{StaticResource DeltaCard}" Margin="0,8,0,0">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding FightVerdict}" FontWeight="SemiBold" Margin="0,10,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
                 <!-- The items you buy most, your average buy time against the rank's -->
