@@ -1012,6 +1012,23 @@ public sealed class GameCardViewModel : ObservableObject
         Raise(nameof(HasBuild));
     }
 
+    private string _abilityText = "";
+    /// <summary>"You maxed Flashbang first; at Oracle, maxing Bear Trap first wins 54% over 1,820 games (yours: 49% over 900)" (1.1).</summary>
+    public string AbilityText { get => _abilityText; private set => Set(ref _abilityText, value); }
+    public AbilityOrderVerdict? AbilityVerdict { get; private set; }
+
+    /// <summary>Sets this game's ability order against the rank's table on this hero; null or no rank clears it.</summary>
+    public void SetAbilityOrder(IReadOnlyList<AbilityOrderStat>? orders, string rank)
+    {
+        var points = (Detail?.Purchases ?? Array.Empty<MatchItem>()).OrderBy(p => p.BoughtAt)
+            .Where(p => _buildAssets?.Item(p.ItemId) is { Slot: "ability" }).Select(p => p.ItemId);
+        AbilityVerdict = orders is null || rank.Length == 0 || _buildAssets is null ? null : AbilityOrderCheck.Check(points, orders);
+        AbilityText = AbilityVerdict is not { } v ? ""
+            : $"You maxed {Name(v.MaxedFirst)} first; at {rank}, maxing {Name(v.BestFirst)} first wins {Format.Pct(v.Best.WinRate)} over {v.Best.Matches:N0} games" +
+              (v.Yours is { } y ? $" (yours: {Format.Pct(y.WinRate)} over {y.Matches:N0})" : " (yours is too rare at this rank to compare)") + ".";
+        string Name(long id) => _buildAssets?.Item(id)?.Name ?? "an ability";
+    }
+
     /// <summary>How this game kept to your plan for its hero (0.7); empty without a plan.</summary>
     public void SetPlan(IReadOnlyList<long>? plan)
     {

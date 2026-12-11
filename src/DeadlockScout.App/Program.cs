@@ -299,6 +299,7 @@ public static class Program
                     sourceRates: (hero, tier, _) => Task.FromResult<SourceRates?>(MatchHistoryWindow.DemoSourceRates(hero, tier)),
                     fightRates: (hero, tier, _) => Task.FromResult<FightRates?>(MatchHistoryWindow.DemoFightRates(hero, tier)),
                     at10Rates: (hero, tier, _) => Task.FromResult<LaneRates?>(MatchHistoryWindow.DemoAt10Rates(hero, tier)),
+                    abilityOrders: (hero, tier, _) => Task.FromResult(MatchHistoryWindow.DemoAbilityOrders(hero, tier)),
                     targets: new TargetSettings { LaningSpm = 420, MaxLaningDeaths = 1, FixPhase = GamePhase.Mid },
                     sendMatches: _ => Task.FromResult("demo"),   // shows the Send button; never pressed in the shot
                     marks: id => id == 100 ? new[] { new TimeSpan(0, 16, 10) } : Array.Empty<TimeSpan>(), // the opened demo game (match 100): a mark at the dip after the lost fight

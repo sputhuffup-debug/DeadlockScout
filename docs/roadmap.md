@@ -599,9 +599,12 @@ New coaching:
   per-sample `creep_kills` (the only count with a value at 10:00) is not its end-of-match `last_hits` (74 against 177
   in the checked match); the rank's average comes from the soul sources' sample like the fight stats, read between the
   samples either side of 10:00 (api note 45).*
-- [ ] **Ability order check**: on an opened game, the order you took your ability points against the best-winning
+- [x] **Ability order check**: on an opened game, the order you took your ability points against the best-winning
   complete order at your rank (`ability-order-stats`, already fetched for the build hint): "You maxed 2 first; at
-  Oracle, maxing 1 first wins 54% over 1,820 games". Shown only when the gap is 3 points or more.
+  Oracle, maxing 1 first wins 54% over 1,820 games". Shown only when the gap is 3 points or more. *Dec 11: compared by
+  the ability maxed first, pooling every complete order that maxes it first (a whole order rarely repeats), each choice
+  with at least 100 games; your points come from the match record's item list, where each ability point is its own
+  entry (checked on a real match).*
 - [ ] **Focus for the next game**: one card in Overview and over the match history that picks your weakest area over
   your last 20 standard games against the rank gate (laning pace, laning deaths, unspent souls at deaths, fight
   stats, last hits) and gives one target for the next game; at match start the overlay shows it for 60 s under the

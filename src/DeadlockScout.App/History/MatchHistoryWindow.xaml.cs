@@ -42,6 +42,8 @@ public partial class MatchHistoryWindow : Window
     private readonly Func<int, int, CancellationToken, Task<SourceRates?>>? _sourceRates;
     private readonly Func<int, int, CancellationToken, Task<FightRates?>>? _fightRates;
     private readonly Func<int, int, CancellationToken, Task<LaneRates?>>? _at10Rates;
+    private readonly Func<int, int, CancellationToken, Task<IReadOnlyList<AbilityOrderStat>>>? _abilityOrders;
+    private readonly Dictionary<(int Hero, int Tier), IReadOnlyList<AbilityOrderStat>?> _abilityCache = new();
     private readonly Dictionary<(int Hero, int Tier), LaneRates?> _at10Cache = new();
     private readonly Dictionary<(int Hero, int Tier), FightRates?> _fightCache = new();
     private readonly Action<TargetSettings>? _saveTargets;
@@ -79,8 +81,10 @@ public partial class MatchHistoryWindow : Window
                               Func<int, int, CancellationToken, Task<IReadOnlyList<ItemBucketStat>>>? itemStats = null,
                               IReadOnlyDictionary<int, List<long>>? plans = null, Action<int, IReadOnlyList<long>?>? savePlan = null,
                               Func<int, int, CancellationToken, Task<FightRates?>>? fightRates = null,
-                              Func<int, int, CancellationToken, Task<LaneRates?>>? at10Rates = null)
+                              Func<int, int, CancellationToken, Task<LaneRates?>>? at10Rates = null,
+                              Func<int, int, CancellationToken, Task<IReadOnlyList<AbilityOrderStat>>>? abilityOrders = null)
     {
+        _abilityOrders = abilityOrders;
         _at10Rates = at10Rates;
         _fightRates = fightRates;
         _plans = plans ?? new Dictionary<int, List<long>>();
@@ -436,7 +440,7 @@ public partial class MatchHistoryWindow : Window
         string rank = tier > 0 && _goalCurves is not null ? RankGoal.Name(tier) : "";
         foreach (var card in _vm.Games.ToList())
         {
-            if (rank.Length == 0) { card.SetGoal(null, ""); card.SetItemTimings(null, ""); card.SetSources(null, ""); card.SetFight(null, ""); card.SetAt10(null, ""); card.SetBuildReview(null, null, ""); continue; }
+            if (rank.Length == 0) { card.SetGoal(null, ""); card.SetItemTimings(null, ""); card.SetSources(null, ""); card.SetFight(null, ""); card.SetAt10(null, ""); card.SetAbilityOrder(null, ""); card.SetBuildReview(null, null, ""); continue; }
             (PaceCurve? Curve, string? Error) goal = (null, null);
             if (card.Souls.Count >= 2)
             {
@@ -447,6 +451,7 @@ public partial class MatchHistoryWindow : Window
             var sources = card.Detail?.Sources is null ? null : await SourceRatesAsync(card.HeroId, tier);
             var fight = card.Detail?.Fight is null ? null : await FightRatesAsync(card.HeroId, tier);
             var at10 = card.Detail?.At10 is null ? null : await At10RatesAsync(card.HeroId, tier);
+            var orders = card.Detail?.Purchases is not { Count: > 0 } ? null : await AbilityOrdersAsync(card.HeroId, tier);
             var stats = card.Purchases.Count == 0 ? null : await ItemStatsAsync(card.HeroId, tier);
             if (version != _goalVersion) return; // another rank was picked meanwhile
             if (goal.Error is { } error) card.SetGoalError(rank, error);
@@ -456,6 +461,7 @@ public partial class MatchHistoryWindow : Window
             card.SetSources(sources, rank);
             card.SetFight(fight, rank);
             card.SetAt10(at10, rank);
+            card.SetAbilityOrder(orders, rank);
         }
         _vm.RefreshPhases(rank);
         _vm.RefreshSources(rank);
@@ -466,6 +472,22 @@ public partial class MatchHistoryWindow : Window
         _vm.RefreshItemTimings(rank);
         _vm.RefreshBuild(rank);
         if (_icons is { Enabled: true }) { _iconTicks = 0; _iconTimer.Start(); } // the timing rows' item icons
+    }
+
+    /// <summary>The rank's ability orders on the hero: the build hint's cached table.</summary>
+    private async Task<IReadOnlyList<AbilityOrderStat>?> AbilityOrdersAsync(int heroId, int tier)
+    {
+        if (_abilityOrders is null) return null;
+        if (_abilityCache.TryGetValue((heroId, tier), out var cached)) return cached;
+        IReadOnlyList<AbilityOrderStat>? orders = null;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            orders = await _abilityOrders(heroId, tier, cts.Token);
+        }
+        catch (Exception) { } // no table for this hero and rank: no ability line
+        _abilityCache[(heroId, tier)] = orders;
+        return orders;
     }
 
     /// <summary>The rank's troopers killed and denies by 10:00 on the hero: from the same cached sample as the soul sources.</summary>
@@ -637,6 +659,29 @@ public partial class MatchHistoryWindow : Window
         }, perMinute * 0.04, 40);
     }
 
+    // Haze's abilities (ids from the assets endpoint): Sleep Dagger, Smoke Bomb, Fixation, Bullet Dance.
+    private const long Dagger = 2948410412, Smoke = 2414191464, Fixation = 1080948381, Flurry = 731943444;
+
+    /// <summary>The demo's opened game takes its ability points Sleep Dagger first, maxing it before Fixation.</summary>
+    private static readonly MatchItem[] DemoAbilityPoints = new[]
+        { Dagger, Fixation, Smoke, Flurry, Dagger, Dagger, Fixation, Dagger, Fixation, Fixation, Flurry, Smoke, Flurry, Smoke }
+        .Select((id, i) => new MatchItem(id, TimeSpan.FromSeconds(60 + i * 140), null)).ToArray();
+
+    /// <summary>
+    /// A made-up rank's ability orders on Haze, for the screenshots: maxing Fixation first wins 54% over most games,
+    /// maxing Sleep Dagger first 49%, so the demo game's order gets its line.
+    /// </summary>
+    public static IReadOnlyList<AbilityOrderStat> DemoAbilityOrders(int heroId, int tier)
+    {
+        AbilityOrderStat Order(long[] ids, int matches, int wins) => new(ids, ids.Select((_, i) => 60.0 + i * 140).ToList(), matches, wins);
+        return new[]
+        {
+            Order(new[] { Fixation, Dagger, Smoke, Flurry, Fixation, Fixation, Dagger, Fixation, Dagger, Dagger }, 1120, 605),
+            Order(new[] { Dagger, Fixation, Smoke, Flurry, Fixation, Fixation, Fixation, Dagger, Dagger, Dagger }, 700, 378),
+            Order(new[] { Dagger, Fixation, Smoke, Flurry, Dagger, Dagger, Dagger, Fixation, Fixation, Fixation }, 900, 441),
+        };
+    }
+
     /// <summary>A made-up rank's troopers killed and denies by 10:00, for the screenshots.</summary>
     public static LaneRates DemoAt10Rates(int heroId, int tier) => new(heroId, 30 + 1.5 * tier, 4 + 0.3 * tier, 40);
 
@@ -761,7 +806,8 @@ public partial class MatchHistoryWindow : Window
         var enemies = new[] { P(1006, 2, 7, 6, 6, 30400, 4, true), P(1007, 3, 5, 7, 8, 27900, 6, true), P(1008, 4, 6, 5, 7, 26100, 1, true),
                               P(1009, 10, 4, 8, 6, 24300, 1, true), P(1010, 12, 3, 6, 10, 22000, 4, true), P(1011, 14, 1, 6, 9, 19800, 6, true) };
         var first = new MatchDetail(1, 182, 14, 31, build.Where(b => b.Sold == 0).Select(b => b.Id).ToList(), 2, 6, 74, team, enemies, souls,
-            build.Select(b => new MatchItem(b.Id, TimeSpan.FromMinutes(b.At), b.Sold > 0 ? TimeSpan.FromMinutes(b.Sold) : null)).ToList(),
+            build.Select(b => new MatchItem(b.Id, TimeSpan.FromMinutes(b.At), b.Sold > 0 ? TimeSpan.FromMinutes(b.Sold) : null))
+                .Concat(DemoAbilityPoints).OrderBy(p => p.BoughtAt).ToList(),
             DemoSources(31240, 1), DemoDeaths(3, 34, 1), DemoFight(34, 1), DemoAt10(1));
 
         // The rest: (hero, won, k, d, a, souls, minutes, hours ago, badge after).
