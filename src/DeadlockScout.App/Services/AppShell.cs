@@ -289,7 +289,8 @@ public sealed class AppShell
             (hero, tier, ct) => _builds.GetItemStatsAsync(hero, RankGoal.Bracket(tier), ct),
             _settings.CurrentValue.BuildPlans, (hero, items) => _settings.Save(_settings.CurrentValue.WithBuildPlan(hero, items)),
             (hero, tier, ct) => _sources.GetFightAsync(hero, RankGoal.Bracket(tier), ct),
-            (hero, tier, ct) => _sources.GetAt10Async(hero, RankGoal.Bracket(tier), ct));
+            (hero, tier, ct) => _sources.GetAt10Async(hero, RankGoal.Bracket(tier), ct),
+            (hero, tier, ct) => _builds.GetAbilityOrdersAsync(hero, RankGoal.Bracket(tier), ct));
         _history.Closed += (_, _) => _history = null;
         _history.Show();
     }

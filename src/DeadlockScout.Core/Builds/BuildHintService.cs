@@ -38,6 +38,15 @@ public sealed class BuildHintService
         return new BuildTables(items, abilities);
     }
 
+    /// <summary>Only the ability orders, for the match history's ability order check (1.1); shares the build hint's cache entry.</summary>
+    public async Task<IReadOnlyList<AbilityOrderStat>> GetAbilityOrdersAsync(int heroId, RankBracket bracket, CancellationToken ct)
+    {
+        if (heroId <= 0) return Array.Empty<AbilityOrderStat>();
+        var patch = await _patch.GetAsync(ct).ConfigureAwait(false);
+        return await TryAsync(CacheKeys.AbilityOrder(heroId, bracket, patch),
+            async c => (await _api.AbilityOrderStatsAsync(heroId, bracket, c).ConfigureAwait(false)).ToList(), "ability orders", heroId, ct).ConfigureAwait(false);
+    }
+
     /// <summary>Only the item table, for an enemy's power spikes; shares the build hint's cache entry.</summary>
     public async Task<IReadOnlyList<ItemBucketStat>> GetItemStatsAsync(int heroId, RankBracket bracket, CancellationToken ct)
     {

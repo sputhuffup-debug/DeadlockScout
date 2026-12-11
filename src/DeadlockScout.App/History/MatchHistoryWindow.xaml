@@ -394,6 +394,12 @@
                                            ToolTip="The items the rank's players buy on this hero that you skipped or bought two minutes or more later, and the ones they rarely buy; win rates from the rank's item stats on the hero"/>
                                 <ItemsControl ItemsSource="{Binding BuildSuggestions}" ItemTemplate="{StaticResource BuildRow}" Margin="0,4,0,0"/>
                             </StackPanel>
+                            <!-- The ability you maxed first against the rank's best-winning choice (1.1); only when it beats yours by 3 points -->
+                            <StackPanel Visibility="{Binding AbilityText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}" Margin="0,10,0,0">
+                                <TextBlock Text="ABILITY ORDER" Style="{StaticResource Caption}"
+                                           ToolTip="The ability you gave its fourth point first, against the one whose players win most when they max it first, at the rank gate on this hero (the rank's ability-order stats)"/>
+                                <TextBlock Text="{Binding AbilityText}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource Amber}"/>
+                            </StackPanel>
                             <StackPanel Visibility="{Binding HasCounters, Converter={x:Static vm:Converters.VisibleIfTrue}}" Margin="0,10,0,0">
                                 <TextBlock Text="COUNTER ITEMS" Style="{StaticResource Caption}"
                                            ToolTip="For each enemy hero: the items that win clearly more for your hero with them on the other team, from the last 30 days of matches at every rank, with the matchup's own edge taken out. Most heroes have none."/>
