@@ -151,6 +151,9 @@ public static class DemoLobby
             new WeeklyFocus(FocusKind.Phase, "Mid game: 801 souls a minute, 5% down on the week before.")), assets, demo: true);
         // That match's spending recap, from its soul readings (made up).
         state.SetRecap(1, "3k+ unspent for 6:20, longest 2:10 from 18:40 · lost 2.3k haunted souls in 3 deaths");
+        // The next-game focus (1.1), made up: laning deaths, which the demo's last match (one death before 10:00) hit.
+        state.SetDemoFocus(new NextFocus(FocusArea.LaningDeaths, 1, "one laning death at most",
+            "You died 1.8 times a game before 10:00 over 20 games.", 20), 1);
         // The previous match's report, as it appears once the API has processed a match.
         state.SetLastMatch(new PostMatchReport(1, 13, true, DateTimeOffset.Now.AddMinutes(-52), new TimeSpan(0, 34, 12), 8, 3, 11, 31240, 2, 6,
             new[]
@@ -164,7 +167,9 @@ public static class DemoLobby
                 new PhaseResult(GamePhase.Laning, TimeSpan.Zero, TimeSpan.FromMinutes(10), 6150, 5800),
                 new PhaseResult(GamePhase.Mid, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(20), 6060, 6650),
                 new PhaseResult(GamePhase.Late, TimeSpan.FromMinutes(20), new TimeSpan(0, 34, 12), 19030, 17900),
-            }, "Oracle"), assets, demo: true);
+            }, "Oracle", Mine: new MatchDetail(1, 182, 14, 31, Array.Empty<long>(), 2, 6, 74, Array.Empty<HistoryPlayer>(), Array.Empty<HistoryPlayer>(),
+                DeathTimes: new[] { new DeathRecord(new TimeSpan(0, 7, 45), TimeSpan.FromSeconds(18)), new DeathRecord(new TimeSpan(0, 17, 8), TimeSpan.FromSeconds(30)),
+                                    new DeathRecord(new TimeSpan(0, 25, 1), TimeSpan.FromSeconds(41)) })), assets, demo: true);
         var me = players[0];
         foreach (var opponent in players.Where(p => p.Team != me.Team && p.Lane == me.Lane))
             state.SetMatchup(opponent.AccountId, new HeroMatchup(me.HeroId, opponent.HeroId, 2572, 1368));

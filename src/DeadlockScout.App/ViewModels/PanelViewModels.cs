@@ -98,6 +98,9 @@ public sealed class PaceStripViewModel : ObservableObject
     private string _mark = "";
     /// <summary>"Marked 14:20" for a few seconds after the mark hotkey, or empty.</summary>
     public string Mark { get => _mark; set => Set(ref _mark, value); }
+    private string _focus = "";
+    /// <summary>"Focus: one laning death at most" for the first minute of a match (1.1), or empty.</summary>
+    public string Focus { get => _focus; set => Set(ref _focus, value); }
     /// <summary>"Goals: on track for 420 spm by 10:00 · one laning death left", or empty.</summary>
     public string Goals { get => _goals; set => Set(ref _goals, value); }
     private string _unspent = "";
@@ -217,6 +220,18 @@ public sealed class WeeklyViewModel : ObservableObject
     public bool HasData { get => _hasData; set => Set(ref _hasData, value); }
 }
 
+/// <summary>The next game's focus (1.1), in the main window's Overview and over the match history.</summary>
+public sealed class FocusViewModel : ObservableObject
+{
+    private string _goal = "", _why = "";
+    private bool _hasData;
+    /// <summary>"One laning death at most".</summary>
+    public string Goal { get => _goal; set => Set(ref _goal, value); }
+    /// <summary>"You died 1.8 times a game before 10:00 over 20 games."</summary>
+    public string Why { get => _why; set => Set(ref _why, value); }
+    public bool HasData { get => _hasData; set => Set(ref _hasData, value); }
+}
+
 /// <summary>The post-match report, in the main window.</summary>
 public sealed class PostMatchViewModel : ObservableObject
 {
@@ -232,6 +247,12 @@ public sealed class PostMatchViewModel : ObservableObject
     private string _recap = "";
     /// <summary>"Spending: 3k+ unspent for 6:20, longest 2:10 from 18:40 · lost 2.3k haunted souls in 3 deaths", or empty.</summary>
     public string Recap { get => _recap; set => Set(ref _recap, value); }
+    private string _focus = "";
+    private double? _focusHit;
+    /// <summary>"Focus hit: 1 death before 10:00 (one laning death at most)" (1.1), or empty without a focus at its start.</summary>
+    public string Focus { get => _focus; set => Set(ref _focus, value); }
+    /// <summary>For the focus line's colour: 1 hit, −1 missed, null not judged (plain).</summary>
+    public double? FocusHit { get => _focusHit; set => Set(ref _focusHit, value); }
     /// <summary>"Pace at 10:00 +6% (64th pct) · 20:00 +3% · 30:00 −2%".</summary>
     public string Pace { get => _pace; set => Set(ref _pace, value); }
     /// <summary>"Lane at 10:00: +1,240 souls against Lady Geist".</summary>

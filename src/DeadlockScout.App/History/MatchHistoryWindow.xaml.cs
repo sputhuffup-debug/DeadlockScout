@@ -43,6 +43,7 @@ public partial class MatchHistoryWindow : Window
     private readonly Func<int, int, CancellationToken, Task<FightRates?>>? _fightRates;
     private readonly Func<int, int, CancellationToken, Task<LaneRates?>>? _at10Rates;
     private readonly Func<int, int, CancellationToken, Task<IReadOnlyList<AbilityOrderStat>>>? _abilityOrders;
+    private readonly Func<NextFocus?> _nextFocus;
     private readonly Dictionary<(int Hero, int Tier), IReadOnlyList<AbilityOrderStat>?> _abilityCache = new();
     private readonly Dictionary<(int Hero, int Tier), LaneRates?> _at10Cache = new();
     private readonly Dictionary<(int Hero, int Tier), FightRates?> _fightCache = new();
@@ -82,8 +83,10 @@ public partial class MatchHistoryWindow : Window
                               IReadOnlyDictionary<int, List<long>>? plans = null, Action<int, IReadOnlyList<long>?>? savePlan = null,
                               Func<int, int, CancellationToken, Task<FightRates?>>? fightRates = null,
                               Func<int, int, CancellationToken, Task<LaneRates?>>? at10Rates = null,
-                              Func<int, int, CancellationToken, Task<IReadOnlyList<AbilityOrderStat>>>? abilityOrders = null)
+                              Func<int, int, CancellationToken, Task<IReadOnlyList<AbilityOrderStat>>>? abilityOrders = null,
+                              Func<NextFocus?>? nextFocus = null)
     {
+        _nextFocus = nextFocus ?? (() => null);
         _abilityOrders = abilityOrders;
         _at10Rates = at10Rates;
         _fightRates = fightRates;
@@ -110,6 +113,7 @@ public partial class MatchHistoryWindow : Window
         _itemTimings = itemTimings;
         _vm.IncludeLowRanks = _goal.IncludeLowRanks;
         _vm.SetTargets(targets ?? new TargetSettings());
+        _vm.SetFocus(_nextFocus());
         _vm.PropertyChanged += OnVmChanged;
         DataContext = _vm;
         _iconTimer.Tick += (_, _) =>

@@ -45,6 +45,17 @@ public sealed class MatchHistoryViewModel : ObservableObject
     public ObservableCollection<HeroUsageViewModel> MainHeroes { get; } = new();
     /// <summary>Lanes won and lost per hero over the page (0.7).</summary>
     public ObservableCollection<HeroUsageViewModel> LaneRows { get; } = new();
+    private string _focusGoal = "", _focusWhy = "";
+    /// <summary>The next game's focus (1.1), as the main window shows it; empty when nothing stands out.</summary>
+    public string FocusGoal { get => _focusGoal; private set { Set(ref _focusGoal, value); Raise(nameof(HasFocus)); } }
+    public string FocusWhy { get => _focusWhy; private set => Set(ref _focusWhy, value); }
+    public bool HasFocus => FocusGoal.Length > 0;
+
+    public void SetFocus(NextFocus? focus)
+    {
+        FocusGoal = focus is null ? "" : char.ToUpperInvariant(focus.Goal[0]) + focus.Goal[1..];
+        FocusWhy = focus?.Why ?? "";
+    }
     private bool _hasLaneRows;
     private string _laneTitle = "";
     public bool HasLaneRows { get => _hasLaneRows; private set => Set(ref _hasLaneRows, value); }

@@ -1,8 +1,11 @@
 using DeadlockScout.Api.Http;
 using DeadlockScout.Api.Work;
 using DeadlockScout.App.ViewModels;
+using DeadlockScout.Api.Benchmarks;
 using DeadlockScout.Core.Abstractions;
+using DeadlockScout.Core.Benchmarks;
 using DeadlockScout.Core.History;
+using DeadlockScout.Core.Models;
 using DeadlockScout.Core.Session;
 using DeadlockScout.Core.Settings;
 using Microsoft.Extensions.Hosting;
@@ -31,6 +34,8 @@ public sealed class SessionRefreshService : BackgroundService
     private readonly SemaphoreSlim _matchEnded = new(0);
     private readonly MatchHistoryService _history;
     private readonly IClock _clock;
+    private readonly CompositeBenchmark? _benchmark;
+    private readonly SoulSourceService? _rates;
     /// <summary>The day the break nudge was last said in the tray, so it is said once a session.</summary>
     private DateTimeOffset? _nudgedOn;
 
@@ -42,8 +47,10 @@ public sealed class SessionRefreshService : BackgroundService
 
     public SessionRefreshService(SessionService session, IMatchDetector detector, MatchActivityGate gate, GamePaths paths, OverlayState state,
                                  AssetCatalog assets, IOptionsMonitor<ScoutSettings> settings, ILogger<SessionRefreshService> log,
-                                 MatchHistoryService history, IClock clock)
+                                 MatchHistoryService history, IClock clock, CompositeBenchmark? benchmark = null, SoulSourceService? rates = null)
     {
+        _benchmark = benchmark;
+        _rates = rates;
         _history = history;
         _clock = clock;
         _session = session;
@@ -81,6 +88,9 @@ public sealed class SessionRefreshService : BackgroundService
                 try { await RefreshWeeklyAsync(ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch (Exception ex) { _log.LogWarning(ex, "Weekly summary failed"); }
+                try { await RefreshFocusAsync(ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception ex) { _log.LogWarning(ex, "Next-game focus failed"); }
 
                 var idle = TimeSpan.FromHours(Math.Max(1, _settings.CurrentValue.Session.RefreshHours));
                 if (await _matchEnded.WaitAsync(idle, ct).ConfigureAwait(false))
@@ -105,6 +115,46 @@ public sealed class SessionRefreshService : BackgroundService
         var since = WeeklySummary.LastWeekStart(now, TimeZoneInfo.Local).AddDays(-7);
         var page = await _history.GetAsync(me, MaxWeeklyGames, ct, since).ConfigureAwait(false);
         _state.SetWeekly(WeeklySummary.Build(page.Games.Where(g => g.Entry.IsStandard).ToList(), now, TimeZoneInfo.Local, _settings.CurrentValue.Targets, _assets.ItemCost), _assets);
+    }
+
+    /// <summary>
+    /// The next game's focus (1.1): your last 20 standard games against your rank gate, each hero's gate curve, fight rates
+    /// and 10:00 counts from their caches (fetched once per hero and patch, in the background between matches).
+    /// </summary>
+    private async Task RefreshFocusAsync(CancellationToken ct)
+    {
+        uint me = _paths.AccountId;
+        if (me == 0) return;
+        var page = await _history.GetAsync(me, NextFocusPicker.Window, ct).ConfigureAwait(false);
+        var games = page.Games.Where(g => g.Entry.IsStandard).Take(NextFocusPicker.Window).ToList();
+        int tier = RankGoal.Resolve(_settings.CurrentValue.Goal, page.Rank.Current);
+        var bracket = RankGoal.Bracket(tier);
+        var curves = _benchmark?.Providers.FirstOrDefault(p => p.Name == AnalyticsBucketBenchmark.ProviderName) ?? (IPaceBenchmark?)_benchmark;
+        var inputs = new List<FocusGame>();
+        var perHero = new Dictionary<int, (PaceCurve? Gate, FightRates? Fight, LaneRates? At10)>();
+        foreach (var g in games)
+        {
+            if (!perHero.TryGetValue(g.Entry.HeroId, out var r))
+            {
+                PaceCurve? gate = null; FightRates? fight = null; LaneRates? at10 = null;
+                try { if (curves is not null) gate = await curves.GetAsync(g.Entry.HeroId, bracket, ct).ConfigureAwait(false); }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { _log.LogDebug(ex, "No gate curve for hero {Hero}", g.Entry.HeroId); }
+                try
+                {
+                    if (_rates is not null)
+                    {
+                        fight = await _rates.GetFightAsync(g.Entry.HeroId, bracket, ct).ConfigureAwait(false);
+                        at10 = await _rates.GetAt10Async(g.Entry.HeroId, bracket, ct).ConfigureAwait(false);
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { _log.LogDebug(ex, "No rank rates for hero {Hero}", g.Entry.HeroId); }
+                perHero[g.Entry.HeroId] = r = (gate, fight, at10);
+            }
+            inputs.Add(NextFocusPicker.Of(g.Detail, g.Entry.Duration, _assets.ItemCost, r.Gate, r.Fight, r.At10));
+        }
+        var focus = NextFocusPicker.Pick(inputs, RankGoal.Name(tier));
+        _state.SetNextFocus(focus);
+        _log.LogInformation("Next-game focus: {Focus}", focus?.Goal ?? "none (nothing stands out)");
     }
 
     /// <summary>Two weeks of games, capped so a very busy fortnight still costs one bulk call.</summary>
