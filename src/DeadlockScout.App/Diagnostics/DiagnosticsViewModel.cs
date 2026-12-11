@@ -115,7 +115,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
         Now.Add(new("Clock", live.ClockSource ?? (live.InMatch ? "none yet" : "– (no match)")));
         Now.Add(new("Souls from", live.SoulsSource ?? "– (no match)"));
         Now.Add(new("OCR", !live.OcrEnabled ? "off" : live.InMatch && live.OcrReadRate is { } rate ? $"on, reading {rate:P0} of the time" : "on"));
-        if (live.OcrBoxLine is { } boxes) Now.Add(new("OCR this match", boxes));
+        if (live.OcrBoxLine is { } boxes) Now.Add(new(live.InMatch ? "OCR this match" : "OCR last match", boxes));
         if (live.OcrDropped > 0) Now.Add(new("OCR readings dropped", $"{live.OcrDropped} (a teammate's souls or misreads)"));
         if (live.OcrNetWorth is { } nw) Now.Add(new("OCR net worth", nw));
 

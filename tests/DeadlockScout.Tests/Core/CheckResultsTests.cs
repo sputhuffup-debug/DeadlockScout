@@ -56,7 +56,7 @@ public class CheckResultsTests
         Assert.Contains("Gate · live feed: Direct broadcast; roster after 16:05; live/url 2 requests, waited 1× for a token (14:00); 1 roster retry", text);
         Assert.Contains("Check 10 · OCR per box: souls 98%, clock 75% of 2,000 readings", text);
         Assert.Contains("live/url 2 requests", DiagnosticsReport.Format(log.Snapshot(), live, T0.AddHours(1)));
-        Assert.Contains("OCR this match: souls 98%", DiagnosticsReport.Format(log.Snapshot(), live, T0.AddHours(1)));
+        Assert.Contains("OCR last match: souls 98%", DiagnosticsReport.Format(log.Snapshot(), live, T0.AddHours(1)));
     }
 
     [Fact]
