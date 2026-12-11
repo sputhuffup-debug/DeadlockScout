@@ -103,6 +103,20 @@ public class OcrTests
         Assert.Equal(new TimeSpan?[] { null, null, new TimeSpan(0, 12, 52), new TimeSpan(0, 12, 53), new TimeSpan(0, 12, 54), null, new TimeSpan(0, 12, 56) },
             read.Select(r => r?.GameTime));
         Assert.Equal((1, 1), (src.ClockCorrections, src.ClockRejections));
+        // Every box read on all seven passes, the misread clocks included: the per-box count is what OCR saw, not what was used.
+        Assert.Equal(new OcrBoxReads(7, 7, 7), src.BoxReads);
+    }
+
+    [Fact]
+    public async Task Each_box_counts_its_own_reads()
+    {
+        int n = 0;
+        var engine = new FakeEngine(crop => crop.Width % 2 == 1 ? (n++ % 4 == 0 ? "??" : "7,300") : "12:50");
+        var src = new OcrSoulSource(new FakeCapture(), new Regions(), engine, DeadlockScout.Core.Abstractions.SystemClock.Instance);
+        for (int i = 0; i < 8; i++) await src.TryReadOnceAsync(default);
+        Assert.Equal(new OcrBoxReads(8, 6, 8), src.BoxReads);
+        Assert.Equal(0.75, src.BoxReads.SoulsRate);
+        Assert.Null(new OcrBoxReads(0, 0, 0).ClockRate);
     }
 
     [Fact]

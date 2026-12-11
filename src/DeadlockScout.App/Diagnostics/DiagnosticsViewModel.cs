@@ -61,6 +61,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
     {
         if (_liveOverride is { } demo) return demo();
         var s = _settings.CurrentValue;
+        var boxes = _ocr?.BoxReads;
         var clock = _state.InMatch ? _state.Clock.Read(DateTimeOffset.UtcNow, _state.AssumedDelay)?.Source : null;
         return new LiveDiagnostics(AppVersion, s.Api.LiveSource.ToString(), s.Ocr.Enabled,
             clock switch
@@ -76,7 +77,10 @@ public sealed class DiagnosticsViewModel : ObservableObject
             _state.InMatch,
             _guard?.AgreementLine is { } agreement ? $"{agreement}; {_guard.Purchases} purchases seen" : null,
             _ocr?.ClockCorrections ?? 0,
-            _ocr?.ClockRejections ?? 0);
+            _ocr?.ClockRejections ?? 0,
+            boxes?.Readings ?? 0,
+            boxes?.SoulsRead ?? 0,
+            boxes?.ClockRead ?? 0);
     }
 
     public void Refresh()
@@ -97,6 +101,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
             Match.Add(new("Match", m.MatchId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             Match.Add(new("Live feed", m.Feed ?? "none yet", m.Feed is null));
             Match.Add(new("Roster", m.RosterAfter is { } r ? $"after {DiagnosticsReport.Duration(r)}" : "not received", m.RosterAfter is null));
+            if (m.LiveFeed is { } lf) Match.Add(new("Getting the feed", lf.Line, lf.RosterRetries > 0 || lf.TokenWaits > 0));
             Match.Add(new("Broadcast delay", m.Delay is { } d ? $"{d.TotalSeconds:0.0} s, {m.DelayHow}" : "not measured"));
             if (m.ClockOffset is { } o)
                 Match.Add(new("Game log vs HUD clock", $"{o.TotalSeconds:+0.0;-0.0} s", Math.Abs(o.TotalSeconds) > 3));
@@ -110,6 +115,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
         Now.Add(new("Clock", live.ClockSource ?? (live.InMatch ? "none yet" : "– (no match)")));
         Now.Add(new("Souls from", live.SoulsSource ?? "– (no match)"));
         Now.Add(new("OCR", !live.OcrEnabled ? "off" : live.InMatch && live.OcrReadRate is { } rate ? $"on, reading {rate:P0} of the time" : "on"));
+        if (live.OcrBoxLine is { } boxes) Now.Add(new(live.InMatch ? "OCR this match" : "OCR last match", boxes));
         if (live.OcrDropped > 0) Now.Add(new("OCR readings dropped", $"{live.OcrDropped} (a teammate's souls or misreads)"));
         if (live.OcrNetWorth is { } nw) Now.Add(new("OCR net worth", nw));
 

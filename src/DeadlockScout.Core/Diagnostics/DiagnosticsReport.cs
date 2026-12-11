@@ -16,7 +16,17 @@ public sealed record LiveDiagnostics(
     bool InMatch,
     string? OcrNetWorth = null,
     int ClockCorrected = 0,
-    int ClockRejected = 0);
+    int ClockRejected = 0,
+    int OcrReadings = 0,
+    int OcrSoulsRead = 0,
+    int OcrClockRead = 0)
+{
+    /// <summary>The last match's read rate per box (1.1): "souls 96%, clock 88% of 2,411 readings", null before any reading.</summary>
+    public string? OcrBoxLine => OcrReadings <= 0 ? null
+        : $"souls {Rate(OcrSoulsRead)}, clock {Rate(OcrClockRead)} of {OcrReadings.ToString("N0", CultureInfo.InvariantCulture)} readings";
+
+    private string Rate(int read) => ((double)read / OcrReadings).ToString("P0", CultureInfo.InvariantCulture).Replace(" ", "");
+}
 
 /// <summary>
 /// The "copy diagnostics" text: plain lines a player can paste into an issue. Account ids, player names, the Steam name
@@ -43,6 +53,7 @@ public static class DiagnosticsReport
                           (m.EndedAt is { } end ? $", ended after {Duration(end - m.StartedAt)}" : ""));
             sb.AppendLine($"  feed: {m.Feed ?? "none yet"}");
             sb.AppendLine($"  roster: {(m.RosterAfter is { } r ? $"after {Duration(r)}" : "not received")}");
+            if (m.LiveFeed is { } lf) sb.AppendLine($"  {lf.Line}");
             sb.AppendLine($"  broadcast delay: {(m.Delay is { } d ? $"{d.TotalSeconds:0.0} s ({m.DelayHow})" : "not measured")}");
             if (m.ClockOffset is { } o)
                 sb.AppendLine($"  game-log clock vs HUD clock: {o.TotalSeconds.ToString("+0.0;-0.0", CultureInfo.InvariantCulture)} s");
@@ -52,6 +63,7 @@ public static class DiagnosticsReport
         sb.AppendLine($"  clock now: {live.ClockSource ?? "–"}; souls from: {live.SoulsSource ?? "–"}" +
                       (live.InMatch && live.OcrReadRate is { } rate ? $"; OCR reads {rate:P0}" : "") + // nothing to read between matches
                       (live.OcrDropped > 0 ? $"; {live.OcrDropped} OCR readings dropped as a teammate's" : ""));
+        if (live.OcrBoxLine is { } boxes) sb.AppendLine($"  OCR {(live.InMatch ? "this" : "last")} match: {boxes}");
         if (live.OcrNetWorth is { } nw) sb.AppendLine($"  OCR net worth (unspent souls + held items): {nw}");
         sb.AppendLine();
         sb.AppendLine($"API since {s.Since.ToUniversalTime():HH:mm} UTC (attempts, errors, 429s, 404s, avg time; our rate-limit waits)");

@@ -266,10 +266,15 @@ public class DirectBroadcastTests
             ? Task.FromException<string>(new DeadlockScout.Api.Http.LocalRateLimitException(DeadlockScout.Api.Http.EndpointFamily.LiveUrl, TimeSpan.FromMinutes(9)))
             : Task.FromResult("http://dist1-ord1.steamcontent.com/tv/99_1"));
         var waits = new List<TimeSpan>();
-        var r = new BroadcastUrlResolver(api, new ScoutingServiceTests.MemoryCacheStub())
+        var diagnostics = new DeadlockScout.Core.Diagnostics.DiagnosticsLog();
+        diagnostics.MatchStarted(99, false, DateTimeOffset.UtcNow);
+        var r = new BroadcastUrlResolver(api, new ScoutingServiceTests.MemoryCacheStub(), diagnostics: diagnostics)
         { MaxAttempts = 1, Delay = (t, _) => { waits.Add(t); return Task.CompletedTask; } };
         Assert.Equal("http://dist1-ord1.steamcontent.com/tv/99_1", await r.ResolveAsync(99, default)); // one attempt allowed, yet it got there
         Assert.Equal(new[] { TimeSpan.FromMinutes(9) + TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(9) + TimeSpan.FromSeconds(1) }, waits);
+        var counts = diagnostics.Snapshot().Match!.LiveFeed!;
+        Assert.Equal(2, counts.TokenWaits);
+        Assert.Equal(TimeSpan.FromMinutes(18) + TimeSpan.FromSeconds(2), counts.TokenWaited);
     }
 
     [Fact]

@@ -25,6 +25,7 @@ anything else, the fixes ship as 0.4.1 and the checks they touch are run again o
 diagnostics are scrubbed in different ways, and a replay or the full log holds every player's name and account id.
 
 After a match, Diagnostics' **Copy check results** (0.3.3) copies the lines checks 2, 6, 10 and 19 and the gate ask for
+(from 1.1 also the live feed's cost in the last match and OCR's read rate per box)
 in one block, scrubbed; paste that instead of copying them one by one. Roughly in the order that costs least. One match covers checks 5, 6, 7 and 10–14 at once.
 
 ## Before a match (no game needed)
