@@ -121,7 +121,7 @@ public static class SoulSourceStats
 }
 
 /// <summary>A rank's souls by source and its fight rates on one hero, from one sample; either is null without data.</summary>
-public sealed record RankRates(SourceRates? Sources, FightRates? Fight);
+public sealed record RankRates(SourceRates? Sources, FightRates? Fight, LaneRates? At10 = null);
 
 /// <summary>
 /// A rank's souls by source and fight rates on a hero: one bulk metadata call (the same sample the metadata pace benchmark
@@ -152,6 +152,10 @@ public sealed class SoulSourceService
     public async Task<FightRates?> GetFightAsync(int heroId, RankBracket bracket, CancellationToken ct)
         => (await RatesAsync(heroId, bracket, ct).ConfigureAwait(false)).Fight;
 
+    /// <summary>The rank's troopers killed and denies by 10:00 on the hero (1.1), from the same cached sample.</summary>
+    public async Task<LaneRates?> GetAt10Async(int heroId, RankBracket bracket, CancellationToken ct)
+        => (await RatesAsync(heroId, bracket, ct).ConfigureAwait(false)).At10;
+
     private async Task<RankRates> RatesAsync(int heroId, RankBracket bracket, CancellationToken ct)
     {
         var patch = await _patch.GetAsync(ct).ConfigureAwait(false);
@@ -160,9 +164,10 @@ public sealed class SoulSourceService
             async c =>
             {
                 var sample = await _api.SampleMatchesAsync(heroId, bracket, _sampleSize, c).ConfigureAwait(false);
-                return new RankRates(SoulSourceStats.Rates(heroId, sample), FightStatsMath.Rates(heroId, sample));
+                return new RankRates(SoulSourceStats.Rates(heroId, sample), FightStatsMath.Rates(heroId, sample), LaneAt10.Rates(heroId, sample));
             },
             staleWhileRevalidate: true, ct).ConfigureAwait(false);
-        return new RankRates(rates.Sources is { Players: > 0 } s ? s : null, rates.Fight is { Players: > 0 } f ? f : null);
+        return new RankRates(rates.Sources is { Players: > 0 } s ? s : null, rates.Fight is { Players: > 0 } f ? f : null,
+            rates.At10 is { Players: > 0 } l ? l : null);
     }
 }

@@ -326,6 +326,10 @@
                             <ItemsControl ItemsSource="{Binding FightChips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,4,0,0">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             </ItemsControl>
+                            <!-- Troopers killed and denies by 10:00 against the gate's rank (1.1) -->
+                            <ItemsControl ItemsSource="{Binding At10Chips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,4,0,0">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
                             <!-- Each death: when, and the souls carried unspent (red at 3k+); the gate's gain meanwhile in the line -->
                             <TextBlock Text="{Binding DeathsText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding DeathsText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
@@ -630,6 +634,9 @@
                             <TextBlock Text="Laning deaths at most" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBox Text="{Binding TargetDeathsText}" Width="40" FontSize="12" VerticalAlignment="Center" Margin="0,0,22,0"
                                      ToolTip="The most deaths before 10:00; blank is off"/>
+                            <TextBlock Text="Trooper kills by 10:00" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox Text="{Binding TargetTroopersText}" Width="40" FontSize="12" VerticalAlignment="Center" Margin="0,0,22,0"
+                                     ToolTip="The fewest troopers killed by 10:00 (the match record's creep kills, which count fewer than its last hits); blank is off"/>
                             <TextBlock Text="Phase to fix" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <ComboBox Width="110" FontSize="12" ItemsSource="{Binding TargetPhases}" SelectedItem="{Binding TargetPhase, Mode=TwoWay}"
                                       ToolTip="Hit when you match the rank gate in this phase">
@@ -777,6 +784,10 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <!-- Troopers killed and denies by 10:00 over the page against the rank gate (1.1) -->
+                        <TextBlock Text="{Binding At10Verdict}" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Foreground="{Binding At10Delta, Converter={x:Static vm:Converters.DeltaBrush}}"
+                                   Visibility="{Binding At10Verdict, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
                     </StackPanel>
                 </Border>
                 <!-- The enemy heroes you lose to most over the page, each with their counter items for the hero you played -->

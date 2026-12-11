@@ -398,8 +398,10 @@ public sealed record TargetSettings
     public int? MaxLaningDeaths { get; init; }
     /// <summary>The phase to fix: hit when you match the rank gate in it; null is off.</summary>
     public Benchmarks.GamePhase? FixPhase { get; init; }
+    /// <summary>The fewest troopers killed by 10:00 (1.1; the match record's creep kills); 0 is off.</summary>
+    public int MinTrooperKills { get; init; }
 
-    public bool Any => LaningSpm > 0 || MaxLaningDeaths is not null || FixPhase is not null;
+    public bool Any => LaningSpm > 0 || MaxLaningDeaths is not null || FixPhase is not null || MinTrooperKills > 0;
 }
 
 /// <summary>A jungle spawn the laning timers count down to: its name, first spawn by the game clock, and how it comes back.</summary>

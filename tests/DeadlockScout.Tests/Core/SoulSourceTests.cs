@@ -110,6 +110,7 @@ public class SoulSourceTests
         Assert.True(cache.Store.ContainsKey($"rates:13:{bracket}:p1"));
         // The fight rates come out of the same cached sample: no second call.
         Assert.NotNull(await svc.GetFightAsync(13, bracket, CancellationToken.None));
+        Assert.Equal(38, (await svc.GetAt10Async(13, bracket, CancellationToken.None))!.TrooperKills);
         Assert.Equal(1, api.Calls);
         // A hero with no sample is remembered as none, not asked again.
         Assert.Null(await svc.GetAsync(99, bracket, CancellationToken.None));
@@ -131,7 +132,7 @@ public class SoulSourceTests
         public override Task<IReadOnlyList<MatchMetadata>> SampleMatchesAsync(int heroId, RankBracket bracket, int limit, CancellationToken ct)
         {
             Calls++;
-            return Task.FromResult<IReadOnlyList<MatchMetadata>>(new[] { M(25, P(13, 19_000, Game) with { Fight = new FightStats(25_000, 9_000, 27_000, 900, 1100) }) });
+            return Task.FromResult<IReadOnlyList<MatchMetadata>>(new[] { M(25, P(13, 19_000, Game) with { Fight = new FightStats(25_000, 9_000, 27_000, 900, 1100), At10 = new LaneCounts(38, 5) }) });
         }
     }
 }

@@ -55,7 +55,8 @@ public static class MetadataParser
                     ParseItems(p),
                     ParseSources(p),
                     ParseDeaths(p),
-                    ParseFight(p)));
+                    ParseFight(p),
+                    ParseAt10(p)));
             }
         }
         return new MatchMetadata(
@@ -116,7 +117,51 @@ public static class MetadataParser
     /// <summary>The bulk call's extra player columns: the soul timeline, the souls by source, deaths and the fight numbers.</summary>
     public static string Columns => "stats.time_stamp_s,stats.net_worth," + string.Join(',', GoldFields.Select(f => "stats." + f)) +
                                     ",death_details.game_time_s,death_details.death_duration_s," +
-                                    string.Join(',', FightFields.Select(f => "stats." + f));
+                                    string.Join(',', FightFields.Select(f => "stats." + f)) + ",stats.creep_kills,stats.denies";
+
+    /// <summary>
+    /// Troopers killed and denies by 10:00 from the <c>stats.creep_kills</c> and <c>stats.denies</c> series (samples every
+    /// 3 minutes early on, so 10:00 is read between 9:00 and 12:00); null without the series or before 10:00 was reached.
+    /// Checked on a real match Dec 11, 2026.
+    /// </summary>
+    public static LaneCounts? ParseAt10(JsonElement player)
+    {
+        if (player.ValueKind != JsonValueKind.Object) return null;
+        var times = SeriesOf(player, "time_stamp_s");
+        var kills = SeriesOf(player, "creep_kills");
+        var denies = SeriesOf(player, "denies");
+        if (times is null || kills is null || denies is null) return null;
+        int? At(List<long> values)
+        {
+            int n = Math.Min(times.Count, values.Count);
+            const long ten = 600;
+            for (int i = 0; i < n; i++)
+            {
+                if (times[i] < ten) continue;
+                if (times[i] == ten || i == 0) return times[i] == ten ? (int)values[i] : null;
+                double f = (double)(ten - times[i - 1]) / (times[i] - times[i - 1]);
+                return (int)Math.Round(values[i - 1] + f * (values[i] - values[i - 1]));
+            }
+            return null; // the match ended before 10:00
+        }
+        return At(kills) is { } k && At(denies) is { } d ? new LaneCounts(k, d) : null;
+    }
+
+    /// <summary>A stat's whole series, in the flat (stats_x) or object-of-arrays shape; null when absent.</summary>
+    private static List<long>? SeriesOf(JsonElement player, string field)
+    {
+        if (player.TryGetProperty("stats_" + field, out var flat) && flat.ValueKind == JsonValueKind.Array)
+            return flat.EnumerateArray().Select(AsLong).ToList();
+        if (player.TryGetProperty("stats", out var stats) && stats.ValueKind == JsonValueKind.Object
+            && stats.TryGetProperty(field, out var arr) && arr.ValueKind == JsonValueKind.Array)
+            return arr.EnumerateArray().Select(AsLong).ToList();
+        if (player.TryGetProperty("stats", out var list) && list.ValueKind == JsonValueKind.Array)
+        {
+            var rows = list.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object).OrderBy(x => Long(x, "time_stamp_s")).ToList();
+            return rows.Count > 0 && rows.All(x => x.TryGetProperty(field, out _)) ? rows.Select(x => Long(x, field)).ToList() : null;
+        }
+        return null;
+    }
 
     /// <summary>The fight numbers at the last sample; null when the player has none of the fight columns.</summary>
     public static FightStats? ParseFight(JsonElement player)

@@ -4,7 +4,7 @@ using DeadlockScout.Core.Settings;
 
 namespace DeadlockScout.Core.History;
 
-public enum TargetKind { LaningSpm, LaningDeaths, Phase }
+public enum TargetKind { LaningSpm, LaningDeaths, LaningTroopers, Phase }
 
 /// <summary>One target in one game: hit, missed, or null when the game lacks what it needs; <see cref="Value"/> is what was measured.</summary>
 public sealed record TargetCheck(TargetKind Kind, bool? Hit, string Value);
@@ -27,16 +27,17 @@ public static class Targets
 
     /// <summary>The set targets in a fixed order, each checked against the game.</summary>
     public static IReadOnlyList<TargetCheck> Check(TargetSettings t, IReadOnlyList<NetWorthPoint> souls, TimeSpan duration,
-                                                   IReadOnlyList<DeathRecord>? deaths, IReadOnlyList<PhaseResult> phases)
+                                                   IReadOnlyList<DeathRecord>? deaths, IReadOnlyList<PhaseResult> phases,
+                                                   LaneCounts? at10 = null)
     {
         var checks = new List<TargetCheck>();
         bool reachedTen = duration >= LaningEnd;
         if (t.LaningSpm > 0)
         {
             // The timeline has to reach 10:00; before the first sample there is nothing to read.
-            if (reachedTen && souls.Count >= 2 && souls[^1].GameTime >= LaningEnd && HistoryMath.SoulsAt(souls, LaningEnd) is { } at10)
+            if (reachedTen && souls.Count >= 2 && souls[^1].GameTime >= LaningEnd && HistoryMath.SoulsAt(souls, LaningEnd) is { } soulsAt10)
             {
-                double spm = at10 / LaningEnd.TotalMinutes;
+                double spm = soulsAt10 / LaningEnd.TotalMinutes;
                 checks.Add(new TargetCheck(TargetKind.LaningSpm, spm >= t.LaningSpm, $"{spm:0}/min"));
             }
             else checks.Add(new TargetCheck(TargetKind.LaningSpm, null, "–"));
@@ -50,6 +51,10 @@ public static class Targets
             }
             else checks.Add(new TargetCheck(TargetKind.LaningDeaths, null, "–"));
         }
+        if (t.MinTrooperKills > 0)
+            checks.Add(reachedTen && at10 is { } c
+                ? new TargetCheck(TargetKind.LaningTroopers, c.TrooperKills >= t.MinTrooperKills, $"{c.TrooperKills} by 10:00")
+                : new TargetCheck(TargetKind.LaningTroopers, null, "–"));
         if (t.FixPhase is { } phase)
         {
             var p = phases.FirstOrDefault(r => r.Phase == phase);
@@ -74,6 +79,7 @@ public static class Targets
     {
         TargetKind.LaningSpm => $"Laning pace {t.LaningSpm}/min",
         TargetKind.LaningDeaths => t.MaxLaningDeaths == 0 ? "No deaths in laning" : $"At most {t.MaxLaningDeaths} laning {(t.MaxLaningDeaths == 1 ? "death" : "deaths")}",
+        TargetKind.LaningTroopers => $"At least {t.MinTrooperKills} trooper kills by 10:00",
         _ => $"{(t.FixPhase is { } p ? Phases.Name(p) : "A phase")} at the rank gate",
     };
 
@@ -82,6 +88,7 @@ public static class Targets
     {
         TargetKind.LaningSpm => "10:00 PACE",
         TargetKind.LaningDeaths => "LANING DEATHS",
+        TargetKind.LaningTroopers => "TROOPERS BY 10:00",
         _ => (t.FixPhase is { } p ? Phases.Name(p) : "PHASE").ToUpperInvariant(),
     };
 }

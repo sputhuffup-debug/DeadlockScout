@@ -431,7 +431,10 @@ What only a player's PC can confirm, in the order that costs least. Each closes 
     as a flat `stats_<field>` array per player, one value per sample, cumulative, the last at the match's end (e.g.
     damage 12,199 → 16,478 → 24,652 at 20:00, 25:00, 29:20). Only the shapes were kept; no id or name. The analytics
     `hero-stats` rows have damage and shot totals too but no minutes played, so the rank's rates come from the same
-    40-match sample as the soul sources instead.
+    40-match sample as the soul sources instead. The same call with `stats.creep_kills,stats.denies` gave series sampled
+    at 3:00, 6:00, 9:00, 12:00, 15:00, then every 5 minutes; `creep_kills` ended at 74 where the player's `last_hits`
+    said 177, so the two count different things and 1.1 calls the first "trooper kills", read at 10:00 between the 9:00
+    and 12:00 samples.
 
 ## Still open (needs a real match on the current build)
 
