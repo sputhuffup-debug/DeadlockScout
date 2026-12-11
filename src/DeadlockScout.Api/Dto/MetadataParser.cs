@@ -54,7 +54,8 @@ public static class MetadataParser
                     NullableInt(p, "player_level") ?? NullableInt(p, "level"),
                     ParseItems(p),
                     ParseSources(p),
-                    ParseDeaths(p)));
+                    ParseDeaths(p),
+                    ParseFight(p)));
             }
         }
         return new MatchMetadata(
@@ -109,9 +110,23 @@ public static class MetadataParser
     public static readonly string[] GoldFields =
         { "gold_player", "gold_lane_creep", "gold_denied", "gold_neutral_creep", "gold_boss", "gold_treasure", "gold_death_loss" };
 
-    /// <summary>The bulk call's extra player columns: the soul timeline and the souls by source.</summary>
+    /// <summary>The <c>stats.*</c> fight columns (1.1), in <see cref="FightStats"/>' order; checked on a real match Dec 11, 2026.</summary>
+    public static readonly string[] FightFields = { "player_damage", "boss_damage", "player_damage_taken", "shots_hit", "shots_missed" };
+
+    /// <summary>The bulk call's extra player columns: the soul timeline, the souls by source, deaths and the fight numbers.</summary>
     public static string Columns => "stats.time_stamp_s,stats.net_worth," + string.Join(',', GoldFields.Select(f => "stats." + f)) +
-                                    ",death_details.game_time_s,death_details.death_duration_s";
+                                    ",death_details.game_time_s,death_details.death_duration_s," +
+                                    string.Join(',', FightFields.Select(f => "stats." + f));
+
+    /// <summary>The fight numbers at the last sample; null when the player has none of the fight columns.</summary>
+    public static FightStats? ParseFight(JsonElement player)
+    {
+        if (player.ValueKind != JsonValueKind.Object) return null;
+        var values = FightFields.Select(f => LastOf(player, f)).ToArray();
+        if (values.All(v => v is null)) return null;
+        int V(int i) => values[i] ?? 0;
+        return new FightStats(V(0), V(1), V(2), V(3), V(4));
+    }
 
     /// <summary>
     /// The deaths, in time order: flat death_details_game_time_s / death_details_death_duration_s arrays (bulk call with
