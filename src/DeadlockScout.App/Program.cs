@@ -300,7 +300,7 @@ public static class Program
 
                 var backdrop = new LinearGradientBrush(System.Windows.Media.Color.FromRgb(0x33, 0x3D, 0x47), System.Windows.Media.Color.FromRgb(0x0C, 0x0F, 0x12), 90);
                 // The match history with demo games, the first opened on its timelines.
-                var history = new GamesPage(null, host.Services.GetRequiredService<AssetCatalog>(), host.Services.GetRequiredService<ItemIcons>(), 0,
+                GamesPage DemoHistory(bool heroes) => new GamesPage(null, host.Services.GetRequiredService<AssetCatalog>(), host.Services.GetRequiredService<ItemIcons>(), 0,
                     (hero, tier, _) => Task.FromResult<PaceCurve?>(GamesPage.DemoGoalCurve(hero, tier)),
                     itemTimings: (hero, tier, _) => Task.FromResult(GamesPage.DemoItemTimings(hero, tier)),
                     counterItems: (mine, enemy, _) => Task.FromResult(GamesPage.DemoCounters(mine, enemy)),
@@ -316,7 +316,9 @@ public static class Program
                     notes: new Dictionary<int, string> { [4] = "Poke her early; her lifesteal wins long trades", [6] = "Stay out of melee range until he has used his charge" },
                     addMatch: (_, _) => Task.CompletedTask, // shows the "Missing a match?" box; never used in the shot
                     itemStats: (hero, tier, _) => Task.FromResult(GamesPage.DemoItemStats(hero, tier)),
-                    plans: GamesPage.DemoPlans(host.Services.GetRequiredService<AssetCatalog>().ItemCost));
+                    plans: GamesPage.DemoPlans(host.Services.GetRequiredService<AssetCatalog>().ItemCost), heroes: heroes,
+                    pool: () => (host.Services.GetRequiredService<OverlayState>().Session.HeroPool, host.Services.GetRequiredService<OverlayState>().Session.Teammates));
+                var history = DemoHistory(heroes: false);
                 var historyHost = ShotHost(history, 1140, 880);
                 historyHost.Show();
                 history.ShowPage(GamesPage.DemoPage(DateTimeOffset.Now));
@@ -325,13 +327,17 @@ public static class Program
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 ScreenshotRenderer.RenderStacked(new[] { history.HeaderPart, history.ReminderPart, history.SplitPart }, history.Background, Path.Combine(folder, "match-history.png"),
                     new Thickness(24, 18, 16, 12));
-                // The hero page: the same history with Haze picked, its card on top and every section of its games.
-                history.ShowSummary(); // the hero page is the page's sections, no game picked
-                history.OpenHeroPage(13);
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                ScreenshotRenderer.RenderStacked(new[] { history.HeaderPart, history.SplitPart }, history.Background, Path.Combine(folder, "hero-page.png"),
-                    new Thickness(24, 18, 16, 12));
                 historyHost.Close();
+                // The Heroes page (2.0): your heroes on the left, Haze picked, its card on top and every section of its games.
+                var heroes = DemoHistory(heroes: true);
+                var heroesHost = ShotHost(heroes, 1140, 880);
+                heroesHost.Show();
+                heroes.ShowPage(GamesPage.DemoPage(DateTimeOffset.Now));
+                heroes.OpenHeroPage(13);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                ScreenshotRenderer.RenderStacked(new[] { heroes.HeaderPart, heroes.SplitPart }, heroes.Background, Path.Combine(folder, "hero-page.png"),
+                    new Thickness(24, 18, 16, 12));
+                heroesHost.Close();
 
                 // The setup wizard on its Steam step: a fresh runner has no Steam, so its checks show what a new player sees.
                 var setup = new DeadlockScout.App.Setup.SetupWindow(

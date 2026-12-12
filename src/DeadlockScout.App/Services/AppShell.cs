@@ -285,7 +285,12 @@ public sealed class AppShell
     public void OpenMatchHistory() => ShowPage(AppPage.Games);
 
     /// <summary>The Games page, built when the main window first shows it.</summary>
-    public GamesPage CreateGamesPage()
+    public GamesPage CreateGamesPage() => CreateHistoryPage(heroes: false);
+
+    /// <summary>The Heroes page (2.0): the same history with your heroes listed instead of your games.</summary>
+    public GamesPage CreateHeroesPage() => CreateHistoryPage(heroes: true);
+
+    private GamesPage CreateHistoryPage(bool heroes)
         => new GamesPage(_historyService, _assets, _icons, _paths.AccountId,
                 (hero, tier, ct) => RankCurves.GetAsync(hero, RankGoal.Bracket(tier), ct), _settings.CurrentValue.Goal,
                 include => _settings.Save(_settings.CurrentValue.WithLowRanks(include)),
@@ -303,7 +308,7 @@ public sealed class AppShell
                 (hero, tier, ct) => _sources.GetFightAsync(hero, RankGoal.Bracket(tier), ct),
                 (hero, tier, ct) => _sources.GetAt10Async(hero, RankGoal.Bracket(tier), ct),
                 (hero, tier, ct) => _builds.GetAbilityOrdersAsync(hero, RankGoal.Bracket(tier), ct),
-                () => _state.NextFocus);
+                () => _state.NextFocus, heroes, () => (_state.Session.HeroPool, _state.Session.Teammates));
 
     /// <summary>
     /// A match added by id in the match history (0.7): kept with the matches the app saw you play, so it shows as a

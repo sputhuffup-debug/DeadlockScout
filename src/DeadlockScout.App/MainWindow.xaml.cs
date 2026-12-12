@@ -63,7 +63,7 @@ public partial class MainWindow : Window
         PageHost.Content = page switch
         {
             AppPage.Games => _games ??= _shell.CreateGamesPage(),
-            AppPage.Heroes => _heroes ??= HeroesPlaceholder(),
+            AppPage.Heroes => _heroes ??= _shell.CreateHeroesPage(),
             _ => SettingsHost(page == AppPage.Diagnostics),
         };
         BodyScroll.Visibility = Visibility.Collapsed;
@@ -97,17 +97,6 @@ public partial class MainWindow : Window
         }
         _settingsTabs!.SelectedIndex = diagnostics ? 1 : 0;
         return _settingsHost;
-    }
-
-    /// <summary>Until 2.0's Heroes page: where to find a hero's games for now.</summary>
-    private FrameworkElement HeroesPlaceholder()
-    {
-        var text = new TextBlock
-        {
-            Text = "One page per hero comes with 2.0's Heroes page. Until then, pick a hero in Games to see its record, pace, lane and plan.",
-            Style = (Style)FindResource("EmptyState"),
-        };
-        return new Border { Style = (Style)FindResource("Card"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Top, Child = text };
     }
 
     /// <summary>A tab's label, for the tab strip's template (it binds Text).</summary>
