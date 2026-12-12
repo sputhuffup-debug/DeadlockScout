@@ -88,6 +88,27 @@
                            ToolTip="{Binding NextTip}" Visibility="{Binding NextText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
             </Grid>
         </DataTemplate>
+        <!-- One of Home's four tiles (2.0) -->
+        <DataTemplate x:Key="TileTemplate" DataType="{x:Type vm:TileViewModel}">
+            <Border Style="{StaticResource Tile}" Margin="0,0,12,0" ToolTip="{Binding Tooltip}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Label}" Style="{StaticResource TileLabel}"/>
+                    <TextBlock Text="{Binding Value}" Style="{StaticResource TileValue}" FontSize="24" TextTrimming="CharacterEllipsis"
+                               Foreground="{Binding Delta, Converter={x:Static vm:Converters.DeltaBrush}}"/>
+                    <TextBlock Text="{Binding Note}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource TileNote}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Warn}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Amber}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
     </Window.Resources>
     <Grid x:Name="Root">
         <Grid.ColumnDefinitions>
@@ -158,64 +179,118 @@
         <ContentControl x:Name="PageHost" Visibility="Collapsed" Focusable="False"/>
         <ScrollViewer x:Name="BodyScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
             <StackPanel x:Name="Body">
-                <!-- Today -->
-                <Border Style="{StaticResource Card}" Visibility="{Binding Session.HasData, Converter={x:Static vm:Converters.VisibleIfTrue}}">
+                <!-- Home (2.0): four tiles, then the focus beside the last match, then the newest games -->
+                <UniformGrid Rows="1" Margin="0,0,0,12">
+                    <ContentPresenter Content="{Binding TodayTile}" ContentTemplate="{StaticResource TileTemplate}"/>
+                    <ContentPresenter Content="{Binding RankTile}" ContentTemplate="{StaticResource TileTemplate}"/>
+                    <ContentPresenter Content="{Binding PaceTile}" ContentTemplate="{StaticResource TileTemplate}"/>
+                    <ContentPresenter Content="{Binding WeekTile}" ContentTemplate="{StaticResource TileTemplate}"/>
+                </UniformGrid>
+                <Grid Margin="0,0,12,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="3*"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- The one thing to work on next game (1.1), from your last 20 games against the rank gate -->
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,12" BorderBrush="#4DE8B04B"
+                            Visibility="{Binding Focus.HasData, Converter={x:Static vm:Converters.VisibleIfTrue}}">
+                        <StackPanel>
+                            <TextBlock Text="NEXT GAME FOCUS" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{Binding Focus.Goal}" Style="{StaticResource CardTitle}" Foreground="{StaticResource Gold}"/>
+                            <TextBlock Text="{Binding Focus.Why}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <!-- Last match, with a green or red edge for the result; the whole width when there is no focus -->
+                    <Border Padding="0" Margin="0,0,0,12"
+                            Visibility="{Binding LastMatch.HasData, Converter={x:Static vm:Converters.VisibleIfTrue}}">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                <Setter Property="Grid.Column" Value="1"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Focus.HasData}" Value="False">
+                                        <Setter Property="Grid.Column" Value="0"/>
+                                        <Setter Property="Grid.ColumnSpan" Value="2"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="4" CornerRadius="12,0,0,12" Background="{Binding LastMatch.Won, Converter={x:Static vm:Converters.OutcomeBrush}}"/>
+                            <StackPanel Margin="18,14">
+                                <Grid>
+                                    <TextBlock Text="LAST MATCH" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                                    <Button x:Name="ShareButton" Content="Copy as image" Click="CopyShareCard" HorizontalAlignment="Right" Padding="8,1" FontSize="12"
+                                            ToolTip="Copies this report as a picture to paste into Discord: your own numbers only, no other player's name, and not the match id"/>
+                                </Grid>
+                                <TextBlock Text="{Binding LastMatch.Title}" Style="{StaticResource CardTitle}"/>
+                                <ItemsControl ItemsSource="{Binding LastMatch.Chips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,4,0,2" Focusable="False">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding LastMatch.Pace}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                           Visibility="{Binding LastMatch.Pace, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
+                                <TextBlock Text="{Binding LastMatch.Lane}" Style="{StaticResource MutedText}" TextWrapping="Wrap"
+                                           Visibility="{Binding LastMatch.Lane, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
+                                <TextBlock Text="{Binding LastMatch.Recap}" TextWrapping="Wrap" Foreground="{StaticResource Gold}" Margin="0,2,0,0"
+                                           Visibility="{Binding LastMatch.Recap, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
+                                <TextBlock Text="{Binding LastMatch.Focus}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                           Foreground="{Binding LastMatch.FocusHit, Converter={x:Static vm:Converters.DeltaBrush}}"
+                                           Visibility="{Binding LastMatch.Focus, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
+                                <TextBlock Text="{Binding LastMatch.Footer}" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+                <!-- The newest games, each a link into Games -->
+                <Border Style="{StaticResource Card}" Visibility="{Binding RecentGames.Count, Converter={x:Static vm:Converters.VisibleIfPositive}}">
                     <StackPanel>
-                        <TextBlock Text="TODAY" Style="{StaticResource Caption}"/>
-                        <TextBlock Text="{Binding Session.Today}" Style="{StaticResource CardTitle}"/>
-                        <TextBlock Text="{Binding Session.Nudge}" Foreground="{StaticResource Amber}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Visibility="{Binding Session.Nudge, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
-                        <TextBlock Text="{Binding Session.Forecast}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Visibility="{Binding Session.Forecast, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
-                        <TextBlock Text="{Binding Session.HeroPool}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Visibility="{Binding Session.HeroPool, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
+                        <DockPanel Margin="0,0,0,4">
+                            <Button DockPanel.Dock="Right" Content="All games" Click="ShowGames" Padding="8,1" FontSize="12"/>
+                            <TextBlock Text="RECENT GAMES" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding RecentGames}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:RecentGameViewModel}">
+                                    <Button Click="OpenRecentGame" Tag="{Binding MatchId}" Cursor="Hand" HorizontalContentAlignment="Stretch"
+                                            Background="Transparent" BorderThickness="0" Padding="0" Margin="0,2,0,0"
+                                            ToolTip="Open this game in Games">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="{StaticResource RowPadding}"><ContentPresenter/></Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHover}"/></Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="4"/>
+                                                <ColumnDefinition Width="1.2*"/>
+                                                <ColumnDefinition Width="0.8*"/>
+                                                <ColumnDefinition Width="1*"/>
+                                                <ColumnDefinition Width="1.4*"/>
+                                                <ColumnDefinition Width="1*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="4" Height="22" CornerRadius="2" Background="{Binding Won, Converter={x:Static vm:Converters.DeltaBrush}}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Hero}" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Result}" Foreground="{Binding Won, Converter={x:Static vm:Converters.DeltaBrush}}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Kda}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding Souls}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="5" Text="{Binding When}" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <!-- Your hero pool and the friends you queue with (until the Heroes page) -->
+                <Border Style="{StaticResource Card}" Visibility="{Binding Session.HeroPool, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}">
+                    <StackPanel>
+                        <TextBlock Text="YOUR POOL" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{Binding Session.HeroPool}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                         <TextBlock Text="{Binding Session.Teammates}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"
                                    Visibility="{Binding Session.Teammates, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
                     </StackPanel>
-                </Border>
-                <!-- The one thing to work on next game (1.1), from your last 20 games against the rank gate -->
-                <Border Style="{StaticResource Card}" Visibility="{Binding Focus.HasData, Converter={x:Static vm:Converters.VisibleIfTrue}}">
-                    <StackPanel>
-                        <TextBlock Text="NEXT GAME FOCUS" Style="{StaticResource Caption}"/>
-                        <TextBlock Text="{Binding Focus.Goal}" Style="{StaticResource CardTitle}" Foreground="{StaticResource Gold}"/>
-                        <TextBlock Text="{Binding Focus.Why}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                    </StackPanel>
-                </Border>
-                <!-- Last week against the one before, and the one thing to work on next week -->
-                <Border Style="{StaticResource Card}" Visibility="{Binding Weekly.HasData, Converter={x:Static vm:Converters.VisibleIfTrue}}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding Weekly.Title}" Style="{StaticResource Caption}"/>
-                        <TextBlock Text="{Binding Weekly.Results}" Style="{StaticResource CardTitle}"/>
-                        <TextBlock Text="{Binding Weekly.Change}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Visibility="{Binding Weekly.Change, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
-                        <TextBlock Text="{Binding Weekly.Focus}" Foreground="{StaticResource Gold}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                    </StackPanel>
-                </Border>
-                <!-- Last match, with a green or red edge for the result -->
-                <Border Style="{StaticResource Card}" Padding="0" Visibility="{Binding LastMatch.HasData, Converter={x:Static vm:Converters.VisibleIfTrue}}">
-                    <DockPanel>
-                        <Border DockPanel.Dock="Left" Width="4" CornerRadius="12,0,0,12" Background="{Binding LastMatch.Won, Converter={x:Static vm:Converters.OutcomeBrush}}"/>
-                        <StackPanel Margin="18,14">
-                            <Grid>
-                                <TextBlock Text="LAST MATCH" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                                <Button x:Name="ShareButton" Content="Copy as image" Click="CopyShareCard" HorizontalAlignment="Right" Padding="8,1" FontSize="12"
-                                        ToolTip="Copies this report as a picture to paste into Discord: your own numbers only, no other player's name, and not the match id"/>
-                            </Grid>
-                            <TextBlock Text="{Binding LastMatch.Title}" Style="{StaticResource CardTitle}"/>
-                            <TextBlock Text="{Binding LastMatch.Pace}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                       Visibility="{Binding LastMatch.Pace, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
-                            <TextBlock Text="{Binding LastMatch.Lane}" TextWrapping="Wrap"
-                                       Visibility="{Binding LastMatch.Lane, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
-                            <TextBlock Text="{Binding LastMatch.Phases}" TextWrapping="Wrap"
-                                       Visibility="{Binding LastMatch.Phases, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
-                            <TextBlock Text="{Binding LastMatch.Recap}" TextWrapping="Wrap" Foreground="{StaticResource Gold}"
-                                       Visibility="{Binding LastMatch.Recap, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
-                            <TextBlock Text="{Binding LastMatch.Focus}" TextWrapping="Wrap" FontWeight="SemiBold"
-                                       Foreground="{Binding LastMatch.FocusHit, Converter={x:Static vm:Converters.DeltaBrush}}"
-                                       Visibility="{Binding LastMatch.Focus, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
-                            <TextBlock Text="{Binding LastMatch.Footer}" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                        </StackPanel>
-                    </DockPanel>
                 </Border>
                 <!-- Live pace: the same scoreboard as the overlay -->
                 <Border Style="{StaticResource Card}">

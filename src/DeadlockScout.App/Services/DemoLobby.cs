@@ -151,6 +151,14 @@ public static class DemoLobby
             new WeeklyFocus(FocusKind.Phase, "Mid game: 801 souls a minute, 5% down on the week before.")), assets, demo: true);
         // That match's spending recap, from its soul readings (made up).
         state.SetRecap(1, "3k+ unspent for 6:20, longest 2:10 from 18:40 · lost 2.3k haunted souls in 3 deaths");
+        // Home's newest games (2.0), made up: the last match first.
+        state.SetRecentGames(new[]
+        {
+            new RecentGameViewModel(1, "Haze", "Won", 1, "8 / 3 / 11", "31.2k souls · 913/min", "52 min ago"),
+            new RecentGameViewModel(2, "Haze", "Lost", -1, "5 / 7 / 8", "24.1k souls · 777/min", "1 h ago"),
+            new RecentGameViewModel(3, "Infernus", "Lost", -1, "4 / 6 / 10", "21.8k souls · 661/min", "3 h ago"),
+            new RecentGameViewModel(4, "Haze", "Won", 1, "9 / 1 / 6", "27.3k souls · 1011/min", "yesterday"),
+        }, demo: true);
         // The next-game focus (1.1), made up: laning deaths, which the demo's last match (one death before 10:00) hit.
         state.SetDemoFocus(new NextFocus(FocusArea.LaningDeaths, 1, "one laning death at most",
             "You died 1.8 times a game before 10:00 over 20 games.", 20), 1);

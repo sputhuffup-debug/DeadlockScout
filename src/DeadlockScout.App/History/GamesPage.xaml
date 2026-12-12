@@ -802,7 +802,7 @@
                     </StackPanel>
                 </Border>
                 <TextBlock Text="{Binding GamesTitle}" Style="{StaticResource Caption}" Margin="2,4,0,6"/>
-                <ItemsControl ItemsSource="{Binding Games}" ItemTemplate="{StaticResource GameCard}"/>
+                <ItemsControl x:Name="GamesList" ItemsSource="{Binding Games}" ItemTemplate="{StaticResource GameCard}"/>
                 <TextBlock Text="Click a game to open its soul timeline and item purchases." Style="{StaticResource MutedText}" Margin="2,0,0,8"/>
             </StackPanel>
         </ScrollViewer>

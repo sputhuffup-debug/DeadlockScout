@@ -220,6 +220,26 @@ public sealed class WeeklyViewModel : ObservableObject
     public bool HasData { get => _hasData; set => Set(ref _hasData, value); }
 }
 
+/// <summary>One of Home's four tiles (2.0): a label, one value and a line under it; <see cref="Delta"/> colours the value.</summary>
+public sealed class TileViewModel : ObservableObject
+{
+    private string _label, _value = "–", _note = "", _tooltip = "";
+    private double? _delta;
+    private bool _warn;
+    public TileViewModel(string label) => _label = label;
+    public string Label { get => _label; set => Set(ref _label, value); }
+    public string Value { get => _value; set => Set(ref _value, value); }
+    public string Note { get => _note; set => Set(ref _note, value); }
+    /// <summary>Colours the value green or red; null leaves it plain.</summary>
+    public double? Delta { get => _delta; set => Set(ref _delta, value); }
+    /// <summary>The note in amber (a nudge) instead of muted.</summary>
+    public bool Warn { get => _warn; set => Set(ref _warn, value); }
+    public string Tooltip { get => _tooltip; set => Set(ref _tooltip, value); }
+}
+
+/// <summary>One of Home's newest games (2.0): a row that opens the game in Games.</summary>
+public sealed record RecentGameViewModel(long MatchId, string Hero, string Result, double Won, string Kda, string Souls, string When);
+
 /// <summary>The next game's focus (1.1), in the main window's Overview and over the match history.</summary>
 public sealed class FocusViewModel : ObservableObject
 {
@@ -249,6 +269,8 @@ public sealed class PostMatchViewModel : ObservableObject
     public string Recap { get => _recap; set => Set(ref _recap, value); }
     private string _focus = "";
     private double? _focusHit;
+    /// <summary>The phases against the gate as chips (2.0's Home), from the same report as <see cref="Phases"/>.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<PhaseChipViewModel> Chips { get; } = new();
     /// <summary>"Focus hit: 1 death before 10:00 (one laning death at most)" (1.1), or empty without a focus at its start.</summary>
     public string Focus { get => _focus; set => Set(ref _focus, value); }
     /// <summary>For the focus line's colour: 1 hit, −1 missed, null not judged (plain).</summary>

@@ -125,6 +125,13 @@ public sealed class AppShell
         RefreshDetection();
     }
 
+    /// <summary>Opens the main window on Games with one game open (Home's newest games).</summary>
+    public void OpenGame(long matchId)
+    {
+        ShowMain();
+        _main?.OpenGame(matchId);
+    }
+
     /// <summary>Opens the main window (building it if it was released to the tray) on <paramref name="page"/>.</summary>
     public void ShowPage(AppPage page)
     {

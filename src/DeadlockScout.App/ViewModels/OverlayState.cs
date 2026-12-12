@@ -68,6 +68,53 @@ public sealed class OverlayState
     /// <summary>Kept across matches; the overlay shows it only while no match is live (hideout and menus).</summary>
     public SessionViewModel Session { get; } = new();
     public WeeklyViewModel Weekly { get; } = new();
+    /// <summary>Home's four tiles (2.0): today, rank, pace against the gate, last week.</summary>
+    public TileViewModel TodayTile { get; } = new("Today");
+    public TileViewModel RankTile { get; } = new("Rank");
+    public TileViewModel PaceTile { get; } = new("Pace vs the gate");
+    public TileViewModel WeekTile { get; } = new("Last week");
+    /// <summary>Home's newest games (2.0), each opening in Games.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<RecentGameViewModel> RecentGames { get; } = new();
+    private IReadOnlyList<RecentGameViewModel>? _realRecent;
+
+    /// <summary>The four newest standard games for Home, held like <see cref="SetSession"/> while the demo shows.</summary>
+    public void SetRecentGames(IReadOnlyList<RecentGameViewModel> games, bool demo = false)
+    {
+        if (!demo)
+        {
+            _realRecent = games;
+            if (_isDemo) return;
+        }
+        OnUi(() =>
+        {
+            RecentGames.Clear();
+            foreach (var g in games.Take(4)) RecentGames.Add(g);
+        });
+    }
+
+    /// <summary>
+    /// Runs a change to a bound collection on the UI thread: the session refresh and the post-match report fill them from
+    /// background work, and WPF refuses a collection changed off its own thread.
+    /// </summary>
+    private static void OnUi(Action change)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess()) change();
+        else dispatcher.BeginInvoke(change);
+    }
+
+    /// <summary>A history game as Home's row: "Haze · Won · 8/3/11 · 31.2k souls · 52 min ago".</summary>
+    public static RecentGameViewModel RecentRow(MatchHistoryEntry e, AssetCatalog assets, DateTimeOffset now)
+    {
+        var ago = now - e.StartTime - e.Duration;
+        string when = ago.TotalMinutes < 60 ? $"{Math.Max(1, (int)ago.TotalMinutes)} min ago"
+            : ago.TotalHours < 24 ? $"{(int)ago.TotalHours} h ago"
+            : ago.TotalDays < 2 ? "yesterday" : $"{(int)ago.TotalDays} days ago";
+        double spm = e.Duration.TotalMinutes > 0 ? e.NetWorth / e.Duration.TotalMinutes : 0;
+        return new RecentGameViewModel(e.MatchId, assets.HeroName(e.HeroId),
+            e.IsWin ? "Won" : e.IsLoss ? "Lost" : "No result", e.IsWin ? 1 : e.IsLoss ? -1 : 0,
+            $"{e.Kills} / {e.Deaths} / {e.Assists}", $"{Format.Count(e.NetWorth)} souls · {spm:0}/min", when);
+    }
     /// <summary>The next game's focus (1.1), set between matches by the session refresh.</summary>
     public FocusViewModel Focus { get; } = new();
     private volatile NextFocus? _nextFocus;
@@ -247,6 +294,7 @@ public sealed class OverlayState
             if (_realSession is { } s) SetSession(s.View, s.Assets); else Session.HasData = false;
             if (_realLastMatch is { } m) SetLastMatch(m.Report, m.Assets); else LastMatch.HasData = false;
             if (_realWeekly is { } w) SetWeekly(w.Report, w.Assets); else Weekly.HasData = false;
+            if (_realRecent is { } recent) SetRecentGames(recent); else OnUi(RecentGames.Clear);
             ShowFocus(_nextFocus);
         }
         // The whole match stays in the meter (a sample every few seconds is a few thousand at most), so the live phases
@@ -346,6 +394,30 @@ public sealed class OverlayState
         }));
         Session.Forecast = v.Forecast is { } f ? RankForecasting.Text(f, b => Format.Rank(b)) : "";
         Session.Teammates = v.Teammates is { Count: > 0 } mates ? "With friends: " + string.Join(" · ", mates.Select(SessionMath.TeammateText)) : "";
+        TodayTile.Value = t.Games == 0 ? "–" : $"{t.Wins}–{t.Losses}";
+        TodayTile.Note = v.Nudge is { Length: > 0 } nudge ? nudge
+            : Math.Abs(t.Streak) >= 2 ? (t.Streak > 0 ? $"won {t.Streak} in a row" : $"lost {-t.Streak} in a row")
+            : t.Games == 0 ? "no games yet today" : $"{t.Games} {(t.Games == 1 ? "game" : "games")} today";
+        TodayTile.Warn = v.Nudge is { Length: > 0 };
+        RankTile.Value = t.BadgeNow is { } now ? Format.Rank(now) : "–";
+        RankTile.Delta = t.BadgeChange is { } bc && bc != 0 ? bc : null;
+        RankTile.Note = string.Join(" · ", new[]
+        {
+            t.BadgeChange is { } c && c != 0 ? $"{(c > 0 ? "+" : "−")}{Math.Abs(c)} today" : null,
+            v.Forecast is { } fc ? RankForecasting.Text(fc, b => Format.Rank(b)) : null,
+        }.Where(x => x is not null));
+        RankTile.Delta = null; // the rank itself stays gold; its change is in the note
+        var paced = v.HeroPool.Where(h => h.Pace is not null).ToList();
+        if (paced.Count > 0)
+        {
+            int games = paced.Sum(h => h.Pace!.Games);
+            double vs = paced.Sum(h => h.Pace!.VersusGate * h.Pace.Games) / Math.Max(1, games);
+            PaceTile.Label = $"Pace vs {paced[0].Pace!.GateRank}";
+            PaceTile.Value = Format.Signed(vs);
+            PaceTile.Delta = vs;
+            PaceTile.Note = $"your souls against the gate, {games} recent {(games == 1 ? "game" : "games")}";
+        }
+        else { PaceTile.Label = "Pace vs the gate"; PaceTile.Value = "–"; PaceTile.Delta = null; PaceTile.Note = "no recent games against a gate yet"; }
         Session.HasData = true;
     }
 
@@ -366,6 +438,9 @@ public sealed class OverlayState
         if (r.RankEnd is { } end)
             results.Add(r.RankStart is { } start && start != end ? $"{Format.Rank(start)} → {Format.Rank(end)}" : Format.Rank(end));
         Weekly.Results = string.Join(" · ", results);
+        WeekTile.Value = $"{r.Wins}–{r.Losses}";
+        WeekTile.Note = (r.Spm is { } wspm ? $"{wspm:0} souls/min" + (r.SpmDelta is { } wd ? $", {Format.Signed(wd)}" : "") : $"{r.Games} games")
+                        + (r.RankEnd is { } we ? $" · {Format.Rank(we)}" : "");
         var change = new List<string>();
         if (r.Spm is { } spm) change.Add($"{spm:0} souls/min" + (r.SpmDelta is { } d ? $", {Format.Signed(d)} on the week before" : ""));
         if (r.BestPhase is { Delta: { } pd } bp) change.Add($"most improved: {Phases.Name(bp.Phase).ToLowerInvariant()} {Format.Signed(pd)}");
@@ -396,6 +471,12 @@ public sealed class OverlayState
             ? $"Lane at {lane.Minute}:00: {Format.SignedCount(lane.Difference)} souls against {string.Join(" & ", lane.OpponentHeroIds.Select(assets.HeroName))}"
             : "";
         LastMatch.Phases = PhaseLine(r);
+        var chips = (r.Phases ?? Array.Empty<PhaseResult>()).Select(p => new PhaseChipViewModel(p, r.GoalRank)).ToList();
+        OnUi(() =>
+        {
+            LastMatch.Chips.Clear();
+            foreach (var c in chips) LastMatch.Chips.Add(c);
+        });
         LastMatch.Footer = $"Match {r.MatchId} · {r.StartTime.ToLocalTime():ddd HH:mm}" +
                            (r.BenchmarkProvider is { } prov ? $" · benchmark: {prov} ({r.BenchmarkSampleSize} matches, badges {r.Bracket})" : "");
         LastMatch.Recap = _recaps.TryGetValue(r.MatchId, out var recap) ? "Spending: " + recap : "";
