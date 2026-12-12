@@ -48,23 +48,12 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Open log folder" Click="OpenLogs" Margin="0,0,8,0"
                         ToolTip="The app's log, one file a day for the last week. It can hold account ids and player names: for a bug report, send Copy diagnostics instead, or check the lines you paste."/>
-                <Button Content="Copy check results" Click="CopyChecks" Margin="0,0,8,0"
-                        ToolTip="Puts the lines the check sheet asks for after a match on the clipboard, each named by its check (memory, match ingest, glyph reader, OCR net worth, process hardening, performance), with the same ids and names taken out as Copy diagnostics."/>
                 <Button Content="Copy diagnostics" Click="Copy" Style="{StaticResource AccentButton}"
                         ToolTip="Puts this page on the clipboard as plain text, for a bug report. Account ids, player names, your Windows user name and the API key are taken out."/>
             </StackPanel>
         </Grid>
         <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="Body">
-                <Grid Margin="0,0,0,10">
-                    <TextBlock Text="Diagnostics" FontSize="20" FontWeight="SemiBold"/>
-                    <Border Style="{StaticResource Pill}" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="8" Height="8" Fill="{StaticResource Gold}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBlock Text="{Binding Status.Phase}"/>
-                        </StackPanel>
-                    </Border>
-                </Grid>
                 <!-- Setup: what the main window used to show at its top -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
@@ -114,6 +103,18 @@
                                    Visibility="{Binding Errors.Count, Converter={x:Static vm:Converters.VisibleIfPositive}}"/>
                         <ItemsControl ItemsSource="{Binding Errors}" ItemTemplate="{StaticResource LineRow}"/>
                     </StackPanel>
+                </Border>
+                <!-- Check results (2.0): the last section, for after a match on the owner's checks -->
+                <Border Style="{StaticResource Card}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Copy check results" Click="CopyChecks" VerticalAlignment="Center" Margin="14,0,0,0"
+                                ToolTip="Puts the lines the check sheet asks for after a match on the clipboard, each named by its check (memory, match ingest, glyph reader, OCR net worth and per box, the live feed, process hardening, performance), with the same ids and names taken out as Copy diagnostics."/>
+                        <StackPanel>
+                            <TextBlock Text="CHECK RESULTS" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="After a match: the lines the check sheet asks for, each named by its check, ready to paste. Ids, names and the API key are taken out."
+                                       Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
             </StackPanel>
         </ScrollViewer>
