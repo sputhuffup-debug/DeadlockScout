@@ -181,6 +181,15 @@
                                 <ItemsControl ItemsSource="{Binding PhaseChips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,6,0,0">
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 </ItemsControl>
+                                <!-- The score's parts (2.0): each its own 0-100, its weight in the tooltip -->
+                                <StackPanel Margin="0,8,0,0" Visibility="{Binding ScoreLine, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}">
+                                    <TextBlock Style="{StaticResource Caption}">
+                                        <Run Text="{Binding ScoreLine, Mode=OneWay}"/><Run Text=" · 50 is level with the gate" FontWeight="Normal"/>
+                                    </TextBlock>
+                                    <ItemsControl ItemsSource="{Binding ScoreChips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,2,0,0" Focusable="False">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
                                 <!-- The top three things to change (2.0): one each from the build, the fights and the spending -->
                                 <StackPanel Margin="0,8,0,4" Visibility="{Binding HasChanges, Converter={x:Static vm:Converters.VisibleIfTrue}}">
                                     <TextBlock Text="WHAT TO CHANGE" Style="{StaticResource Caption}"/>
@@ -322,8 +331,11 @@
                         <Run Text="{Binding KdaLine, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding TimeAgo, Mode=OneWay}"/>
                     </TextBlock>
                 </StackPanel>
-                <TextBlock Grid.Column="3" Text="{Binding PaceShort}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,2,0"
-                           Foreground="{Binding GoalDelta, Converter={x:Static vm:Converters.DeltaBrush}}" ToolTip="{Binding GoalText}"/>
+                <!-- The game's score against the gate (2.0), else its pace -->
+                <Border Grid.Column="3" CornerRadius="8" Padding="7,2" Margin="8,0,2,0" VerticalAlignment="Center" Background="{StaticResource Control}"
+                        ToolTip="{Binding ScoreLine}" Visibility="{Binding ScoreText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}">
+                    <TextBlock Text="{Binding ScoreText}" FontSize="12.5" FontWeight="Bold" Foreground="{Binding ScoreDelta, Converter={x:Static vm:Converters.DeltaBrush}}"/>
+                </Border>
             </Grid>
         </DataTemplate>
         <!-- The picked game (2.0): its header, then the card with everything about it -->
@@ -332,6 +344,11 @@
                 <DockPanel Margin="0,0,0,12">
                     <Button DockPanel.Dock="Right" Content="Copy as image" Click="CopyGameCard" Padding="10,3" FontSize="12" VerticalAlignment="Center"
                             ToolTip="Copies this game as a picture to paste into Discord: your own numbers only, no other player's name, and not the match id"/>
+                    <Border DockPanel.Dock="Right" Style="{StaticResource TagChip}" Margin="0,0,10,0" VerticalAlignment="Center"
+                            Visibility="{Binding ScoreLine, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"
+                            ToolTip="This game from 0 to 100 against the rank gate on this hero: 50 is level with it. The parts are on Summary.">
+                        <TextBlock Text="{Binding ScoreLine}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding ScoreDelta, Converter={x:Static vm:Converters.DeltaBrush}}"/>
+                    </Border>
                     <Border DockPanel.Dock="Right" Style="{StaticResource TagChip}" Margin="0,0,10,0" VerticalAlignment="Center"
                             Visibility="{Binding IsStreetBrawl, Converter={x:Static vm:Converters.VisibleIfTrue}}"
                             ToolTip="A Street Brawl game (4v4): not counted in your standard games' record, trends or pace">

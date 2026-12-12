@@ -29,6 +29,12 @@ public partial class MainWindow : Window
         _shell = shell;
         DataContext = state;
         ShowPreview(shell.PreviewOn);
+        // Home's third tile: the game score once there are scores (2.0), else the pace against the gate.
+        void Third() => ThirdTile.Content = state.HasScores ? state.ScoreTile : state.PaceTile;
+        Third();
+        Action onScores = () => Dispatcher.BeginInvoke(Third);
+        state.ScoresChanged += onScores;
+        Closed += (_, _) => state.ScoresChanged -= onScores;
         shell.PreviewChanged += ShowPreview;
         Closed += (_, _) => shell.PreviewChanged -= ShowPreview; // the shell outlives this window
     }
