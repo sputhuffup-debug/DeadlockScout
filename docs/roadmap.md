@@ -625,9 +625,11 @@ keeps its layout. Each line is one PR; fixes from real use ship as 1.1.x between
 
 Foundation:
 
-- [ ] **One set of parts**: tile, chip, card, section header, game row, tab strip and empty state as shared styles and
+- [x] **One set of parts**: tile, chip, card, section header, game row, tab strip and empty state as shared styles and
   templates in `Themes/`, with one type scale and one spacing scale; today's windows switch to them with no change in
-  what they show, so every later line only arranges parts.
+  what they show, so every later line only arranges parts. *Dec 12: `Themes/Parts.xaml`, merged after `Theme.xaml`; the
+  match history's shared templates (deltas, item and hero squares, pills) moved there unchanged, the Overview's card
+  titles use `CardTitle`.*
 - [ ] **The new shell**: one main window with Home, Games, Heroes and Settings in the sidebar (Diagnostics moves under
   Settings), the status pill in its header, and the overlay switches at the sidebar's foot; the match history stops
   being a window of its own (its hotkey and tray item open the Games page).
