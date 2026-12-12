@@ -98,42 +98,14 @@
                     </Grid.ColumnDefinitions>
                     <Border Background="{Binding Edge}" CornerRadius="8,0,0,8"/>
                     <StackPanel Grid.Column="1" Margin="14,10,14,10">
+                        <!-- The picked game's header (2.0) carries its result, hero, K/D/A and time: the card starts with its items, souls and teams -->
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="104"/>
-                                <ColumnDefinition Width="150"/>
-                                <ColumnDefinition Width="168"/>
-                                <ColumnDefinition Width="164"/>
-                                <ColumnDefinition Width="146"/>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1.6*"/>
                             </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="{Binding ResultText}" Foreground="{Binding Edge}" FontWeight="Bold" FontSize="14"/>
-                                <Border Style="{StaticResource Chip}" Margin="0,3,0,0" Visibility="{Binding IsStreetBrawl, Converter={x:Static vm:Converters.VisibleIfTrue}}"
-                                        ToolTip="A Street Brawl game (4v4): not counted in your standard games' record, trends or pace">
-                                    <TextBlock Text="Street Brawl" Foreground="{StaticResource Amber}" FontWeight="SemiBold" FontSize="11"/>
-                                </Border>
-                                <TextBlock Text="{Binding TimeAgo}" Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
-                                <TextBlock Text="{Binding DurationText}" Style="{StaticResource MutedText}"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                                <ContentPresenter Content="{Binding Hero}" ContentTemplate="{StaticResource HeroSquare}" Width="44" Height="44"/>
-                                <StackPanel Margin="10,2,0,0">
-                                    <TextBlock Text="{Binding Hero.Name}" FontWeight="SemiBold"/>
-                                    <TextBlock Style="{StaticResource MutedText}" Visibility="{Binding LevelText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}">
-                                        <Run Text="level"/> <Run Text="{Binding LevelText, Mode=OneWay}"/>
-                                    </TextBlock>
-                                </StackPanel>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock FontSize="16" FontWeight="SemiBold">
-                                    <Run Text="{Binding KdaLine, Mode=OneWay}"/><Run Text="  "/><Run
-                                         Text="{Binding SoulsShort, Mode=OneWay}" Foreground="{StaticResource Gold}"/><Run
-                                         Text=" souls" FontSize="12" FontWeight="Normal" Foreground="{StaticResource Muted}"/>
-                                </TextBlock>
-                                <TextBlock Text="{Binding KdaRatio}" Style="{StaticResource MutedText}"/>
-                            </StackPanel>
-                            <ItemsControl Grid.Column="3" ItemsSource="{Binding Items}" VerticalAlignment="Top">
+                            <ItemsControl Grid.Column="0" ItemsSource="{Binding Items}" VerticalAlignment="Top" Margin="0,0,14,0">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Width="156"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -141,13 +113,13 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <StackPanel Grid.Column="4">
+                            <StackPanel Grid.Column="1" Margin="0,0,14,0">
                                 <TextBlock FontSize="12.5"><Run Text="{Binding SoulsText, Mode=OneWay}" FontWeight="SemiBold"/> <Run Text="{Binding SpmText, Mode=OneWay}" Foreground="{StaticResource Muted}"/></TextBlock>
                                 <TextBlock Text="{Binding LastHitsText}" Style="{StaticResource MutedText}"/>
                                 <TextBlock Text="{Binding TeamRankText}" Style="{StaticResource MutedText}"/>
                                 <TextBlock Text="{Binding BadgeText}" Style="{StaticResource MutedText}"/>
                             </StackPanel>
-                            <Grid Grid.Column="5">
+                            <Grid Grid.Column="2">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="*"/>
@@ -181,15 +153,15 @@
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                     <TextBlock Text="Rank gate" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <ComboBox Width="130" FontSize="12"
-                                              ItemsSource="{Binding DataContext.GoalChoices, RelativeSource={RelativeSource AncestorType=Window}}"
-                                              SelectedItem="{Binding DataContext.Goal, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                                              ItemsSource="{Binding DataContext.GoalChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              SelectedItem="{Binding DataContext.Goal, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
                                               ToolTip="Draw the average souls of a rank on this hero over your own: the gate to push past">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate><TextBlock Text="{Binding Text}" FontSize="12"/></DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
                                     <CheckBox Margin="12,0,0,0" ToolTip="List Initiate and Seeker too (the overlay's goal can then be one of them)"
-                                              IsChecked="{Binding DataContext.IncludeLowRanks, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}">
+                                              IsChecked="{Binding DataContext.IncludeLowRanks, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}">
                                         <TextBlock Text="Initiate &amp; Seeker" FontSize="12"/>
                                     </CheckBox>
                                 </StackPanel>
@@ -311,7 +283,7 @@
                 <Border Width="4" Height="32" CornerRadius="2" Background="{Binding Edge}"/>
                 <ContentPresenter Grid.Column="1" Content="{Binding Hero}" ContentTemplate="{StaticResource HeroSquare}" Width="34" Height="34" Margin="10,0,10,0"/>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Hero.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Hero.Name}" FontWeight="SemiBold" Foreground="{StaticResource Fg}" TextTrimming="CharacterEllipsis"/>
                     <TextBlock Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis">
                         <Run Text="{Binding KdaLine, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding TimeAgo, Mode=OneWay}"/>
                     </TextBlock>
@@ -327,12 +299,17 @@
                     <Button DockPanel.Dock="Right" Content="Copy as image" Click="CopyGameCard" Padding="10,3" FontSize="12" VerticalAlignment="Center"
                             ToolTip="Copies this game as a picture to paste into Discord: your own numbers only, no other player's name, and not the match id"/>
                     <Border DockPanel.Dock="Right" Style="{StaticResource TagChip}" Margin="0,0,10,0" VerticalAlignment="Center"
+                            Visibility="{Binding IsStreetBrawl, Converter={x:Static vm:Converters.VisibleIfTrue}}"
+                            ToolTip="A Street Brawl game (4v4): not counted in your standard games' record, trends or pace">
+                        <TextBlock Text="Street Brawl" Foreground="{StaticResource Amber}" FontWeight="SemiBold" FontSize="12"/>
+                    </Border>
+                    <Border DockPanel.Dock="Right" Style="{StaticResource TagChip}" Margin="0,0,10,0" VerticalAlignment="Center"
                             Visibility="{Binding FocusText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}" ToolTip="Your next-game focus, checked against this game">
                         <TextBlock Text="{Binding FocusText}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding FocusHit, Converter={x:Static vm:Converters.DeltaBrush}}"/>
                     </Border>
                     <ContentPresenter Content="{Binding Hero}" ContentTemplate="{StaticResource HeroSquare}" Width="48" Height="48" Margin="0,0,14,0"/>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Style="{StaticResource PageTitle}" FontSize="22">
+                        <TextBlock Style="{StaticResource PageTitle}" FontSize="22" TextWrapping="Wrap">
                             <Run Text="{Binding Hero.Name, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding ResultText, Mode=OneWay}" Foreground="{Binding Edge}"/>
                         </TextBlock>
                         <TextBlock Text="{Binding HeaderLine}" Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap"/>
