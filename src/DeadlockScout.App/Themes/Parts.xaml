@@ -180,6 +180,28 @@
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
+    <!-- A tile bound to a TileViewModel: Home's four, the picked game's fight numbers -->
+    <DataTemplate x:Key="TileTemplate" DataType="{x:Type vm:TileViewModel}">
+        <Border Style="{StaticResource Tile}" Margin="0,0,12,0" ToolTip="{Binding Tooltip}">
+            <StackPanel>
+                <TextBlock Text="{Binding Label}" Style="{StaticResource TileLabel}"/>
+                <TextBlock Text="{Binding Value}" Style="{StaticResource TileValue}" FontSize="24" TextTrimming="CharacterEllipsis"
+                           Foreground="{Binding Delta, Converter={x:Static vm:Converters.DeltaBrush}}"/>
+                <TextBlock Text="{Binding Note}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource TileNote}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Warn}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Amber}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
     <!-- A rounded chip with a label and a value ("LANING +6%"), plain; DeltaChip is the bound one -->
     <Style x:Key="TagChip" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Control}"/>

@@ -88,27 +88,6 @@
                            ToolTip="{Binding NextTip}" Visibility="{Binding NextText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
             </Grid>
         </DataTemplate>
-        <!-- One of Home's four tiles (2.0) -->
-        <DataTemplate x:Key="TileTemplate" DataType="{x:Type vm:TileViewModel}">
-            <Border Style="{StaticResource Tile}" Margin="0,0,12,0" ToolTip="{Binding Tooltip}">
-                <StackPanel>
-                    <TextBlock Text="{Binding Label}" Style="{StaticResource TileLabel}"/>
-                    <TextBlock Text="{Binding Value}" Style="{StaticResource TileValue}" FontSize="24" TextTrimming="CharacterEllipsis"
-                               Foreground="{Binding Delta, Converter={x:Static vm:Converters.DeltaBrush}}"/>
-                    <TextBlock Text="{Binding Note}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource TileNote}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Warn}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource Amber}"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </StackPanel>
-            </Border>
-        </DataTemplate>
     </Window.Resources>
     <Grid x:Name="Root">
         <Grid.ColumnDefinitions>
