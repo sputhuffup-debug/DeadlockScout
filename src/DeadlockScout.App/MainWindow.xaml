@@ -224,6 +224,26 @@
                         </DockPanel>
                     </Border>
                 </Grid>
+                <!-- Last month on one card (2.0), in a month's first week -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" BorderBrush="#4DE8B04B"
+                        Visibility="{Binding Monthly.HasData, Converter={x:Static vm:Converters.VisibleIfTrue}}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button x:Name="RecapShareButton" DockPanel.Dock="Right" Content="Copy as image" Click="CopyRecapCard" Padding="8,1" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"
+                                    ToolTip="Copies your month as a picture to paste into Discord: your own numbers only"/>
+                            <Button DockPanel.Dock="Right" Content="Best game" Click="OpenBestGame" Padding="8,1" FontSize="12" Margin="0" VerticalAlignment="Center"
+                                    Visibility="{Binding Monthly.HasBest, Converter={x:Static vm:Converters.VisibleIfTrue}}" ToolTip="Open the month's best game in Games"/>
+                            <TextBlock Text="{Binding Monthly.Caption}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding Monthly.Headline}" Style="{StaticResource CardTitle}" Margin="0,2,0,10"/>
+                        <UniformGrid Rows="1" Margin="0,0,-12,0">
+                            <ContentPresenter Content="{Binding Monthly.Rank}" ContentTemplate="{StaticResource TileTemplate}"/>
+                            <ContentPresenter Content="{Binding Monthly.Score}" ContentTemplate="{StaticResource TileTemplate}"/>
+                            <ContentPresenter Content="{Binding Monthly.Improved}" ContentTemplate="{StaticResource TileTemplate}"/>
+                            <ContentPresenter Content="{Binding Monthly.Best}" ContentTemplate="{StaticResource TileTemplate}"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
                 <!-- The newest games, each a link into Games -->
                 <Border Style="{StaticResource Card}" Visibility="{Binding RecentGames.Count, Converter={x:Static vm:Converters.VisibleIfPositive}}">
                     <StackPanel>

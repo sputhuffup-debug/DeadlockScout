@@ -15,8 +15,8 @@ namespace DeadlockScout.App.Services;
 /// <summary>
 /// The last match's report as a picture to paste into Discord. Only your own numbers: the result line (hero, outcome,
 /// length, K/D/A, souls), the pace, the lane line (which names the opponent's hero, never a player), the phases and the
-/// spending recap. Never the footer (match id and start time), no other player's name, account id or rank, and no game
-/// art: the card is drawn from text on the app's own colours.
+/// spending recap; and the monthly recap (2.0), your own month's numbers. Never the footer (match id and start time),
+/// no other player's name, account id or rank, and no game art: the card is drawn from text on the app's own colours.
 /// </summary>
 public static class ShareCard
 {
@@ -28,27 +28,34 @@ public static class ShareCard
 
     /// <summary>The card at twice its size, for a sharp paste.</summary>
     public static BitmapSource Render(PostMatchViewModel m)
+        => Draw("LAST MATCH", Lines(m), m.Recap, m.Won ? Res("Good", Brushes.LimeGreen) : Res("Bad", Brushes.IndianRed));
+
+    /// <summary>The monthly recap (2.0) as a card: the same look, a gold edge.</summary>
+    public static BitmapSource Render(MonthlyRecapViewModel r) => Draw(r.Caption, r.ShareLines, null, Res("Gold", Brushes.Goldenrod));
+
+    private static Brush Res(string key, Brush fallback) => Application.Current?.TryFindResource(key) as Brush ?? fallback;
+
+    /// <summary>A caption, then the lines (the first as a title; <paramref name="goldLine"/> in gold), on a card with a coloured edge.</summary>
+    private static BitmapSource Draw(string caption, IReadOnlyList<string> lines, string? goldLine, Brush edge)
     {
-        Brush Res(string key, Brush fallback) => Application.Current?.TryFindResource(key) as Brush ?? fallback;
         var fg = Res("Fg", Brushes.White);
         var muted = Res("Muted", Brushes.Gray);
         var gold = Res("Gold", Brushes.Goldenrod);
         var stack = new StackPanel { Margin = new Thickness(18, 14, 18, 14) };
-        stack.Children.Add(new TextBlock { Text = "LAST MATCH", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = muted });
-        var lines = Lines(m);
+        stack.Children.Add(new TextBlock { Text = caption, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = muted });
         for (int i = 0; i < lines.Count; i++)
             stack.Children.Add(new TextBlock
             {
                 Text = lines[i], TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, i == 0 ? 2 : 3, 0, 0),
                 FontSize = i == 0 ? 16 : 13, FontWeight = i == 0 ? FontWeights.SemiBold : FontWeights.Normal,
-                Foreground = lines[i] == m.Recap ? gold : fg,
+                Foreground = goldLine is not null && lines[i] == goldLine ? gold : fg,
             });
         stack.Children.Add(new TextBlock { Text = "DeadlockScout", FontSize = 11, Foreground = muted, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Right });
         var card = new Border
         {
             Width = Width,
             Background = Res("Surface", Brushes.Black),
-            BorderBrush = m.Won ? Res("Good", Brushes.LimeGreen) : Res("Bad", Brushes.IndianRed),
+            BorderBrush = edge,
             BorderThickness = new Thickness(5, 0, 0, 0),
             CornerRadius = new CornerRadius(8),
             Child = stack,
@@ -68,6 +75,14 @@ public static class ShareCard
         if (!m.HasData) return false;
         try { Clipboard.SetImage(Render(m)); return true; }
         catch (System.Runtime.InteropServices.COMException) { return false; } // another program holds the clipboard
+    }
+
+    /// <summary>Puts the monthly recap on the clipboard; false when there is none or the clipboard is busy.</summary>
+    public static bool Copy(MonthlyRecapViewModel r)
+    {
+        if (!r.HasData) return false;
+        try { Clipboard.SetImage(Render(r)); return true; }
+        catch (System.Runtime.InteropServices.COMException) { return false; }
     }
 
     public static void Save(BitmapSource image, string path)

@@ -91,6 +91,9 @@ public sealed class SessionRefreshService : BackgroundService
                 try { await RefreshFocusAsync(ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch (Exception ex) { _log.LogWarning(ex, "Next-game focus failed"); }
+                try { await RefreshMonthlyAsync(ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception ex) { _log.LogWarning(ex, "Monthly recap failed"); }
 
                 var idle = TimeSpan.FromHours(Math.Max(1, _settings.CurrentValue.Session.RefreshHours));
                 if (await _matchEnded.WaitAsync(idle, ct).ConfigureAwait(false))
@@ -130,28 +133,12 @@ public sealed class SessionRefreshService : BackgroundService
         _state.SetRecentGames(games.Take(4).Select(g => OverlayState.RecentRow(g.Entry, _assets, _clock.UtcNow)).ToList()); // Home's newest games (2.0)
         int tier = RankGoal.Resolve(_settings.CurrentValue.Goal, page.Rank.Current);
         var bracket = RankGoal.Bracket(tier);
-        var curves = _benchmark?.Providers.FirstOrDefault(p => p.Name == AnalyticsBucketBenchmark.ProviderName) ?? (IPaceBenchmark?)_benchmark;
         var inputs = new List<(FocusGame Game, TimeSpan Duration, DateTimeOffset Start)>();
         var scores = new List<int>();
-        var perHero = new Dictionary<int, (PaceCurve? Gate, FightRates? Fight, LaneRates? At10)>();
+        var perHero = new Dictionary<int, HeroRates>();
         foreach (var g in games)
         {
-            if (!perHero.TryGetValue(g.Entry.HeroId, out var r))
-            {
-                PaceCurve? gate = null; FightRates? fight = null; LaneRates? at10 = null;
-                try { if (curves is not null) gate = await curves.GetAsync(g.Entry.HeroId, bracket, ct).ConfigureAwait(false); }
-                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { _log.LogDebug(ex, "No gate curve for hero {Hero}", g.Entry.HeroId); }
-                try
-                {
-                    if (_rates is not null)
-                    {
-                        fight = await _rates.GetFightAsync(g.Entry.HeroId, bracket, ct).ConfigureAwait(false);
-                        at10 = await _rates.GetAt10Async(g.Entry.HeroId, bracket, ct).ConfigureAwait(false);
-                    }
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { _log.LogDebug(ex, "No rank rates for hero {Hero}", g.Entry.HeroId); }
-                perHero[g.Entry.HeroId] = r = (gate, fight, at10);
-            }
+            var r = await RatesAsync(g.Entry.HeroId, bracket, perHero, ct).ConfigureAwait(false);
             inputs.Add((NextFocusPicker.Of(g.Detail, g.Entry.Duration, _assets.ItemCost, r.Gate, r.Fight, r.At10), g.Entry.Duration, g.Entry.StartTime));
             if (GameScore.Of(g.Detail, g.Entry.Duration, r.Gate, _assets.ItemCost, r.Fight, r.At10) is { } score) scores.Add(score.Score);
         }
@@ -163,6 +150,65 @@ public sealed class SessionRefreshService : BackgroundService
         _state.SetNextFocus(decision.Focus, decision.Progress, decision.Finished);
         _log.LogInformation("Next-game focus: {Focus} ({Progress})", decision.Focus?.Goal ?? "none (nothing stands out)", decision.Progress?.Text ?? "-");
     }
+
+    /// <summary>A hero's gate curve, fight rates and 10:00 counts at a bracket, each null when it cannot be had.</summary>
+    private sealed record HeroRates(PaceCurve? Gate, FightRates? Fight, LaneRates? At10);
+
+    /// <summary>
+    /// <paramref name="heroId"/>'s rates at <paramref name="bracket"/>, fetched once per refresh (<paramref name="seen"/>)
+    /// and otherwise from their caches (once per hero and patch, in the background between matches).
+    /// </summary>
+    private async Task<HeroRates> RatesAsync(int heroId, RankBracket bracket, Dictionary<int, HeroRates> seen, CancellationToken ct)
+    {
+        if (seen.TryGetValue(heroId, out var known)) return known;
+        var curves = _benchmark?.Providers.FirstOrDefault(p => p.Name == AnalyticsBucketBenchmark.ProviderName) ?? (IPaceBenchmark?)_benchmark;
+        PaceCurve? gate = null; FightRates? fight = null; LaneRates? at10 = null;
+        try { if (curves is not null) gate = await curves.GetAsync(heroId, bracket, ct).ConfigureAwait(false); }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { _log.LogDebug(ex, "No gate curve for hero {Hero}", heroId); }
+        try
+        {
+            if (_rates is not null)
+            {
+                fight = await _rates.GetFightAsync(heroId, bracket, ct).ConfigureAwait(false);
+                at10 = await _rates.GetAt10Async(heroId, bracket, ct).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { _log.LogDebug(ex, "No rank rates for hero {Hero}", heroId); }
+        return seen[heroId] = new HeroRates(gate, fight, at10);
+    }
+
+    /// <summary>
+    /// Last month on one card (2.0), in a month's first week: its standard games from the cached history, each scored
+    /// against the rank gate on its hero (details the history caches for good; new ones in one bulk call). Hidden after.
+    /// </summary>
+    private async Task RefreshMonthlyAsync(CancellationToken ct)
+    {
+        uint me = _paths.AccountId;
+        var now = _clock.UtcNow;
+        if (me == 0 || !MonthlyRecaps.Showing(now, TimeZoneInfo.Local))
+        {
+            _state.SetMonthlyRecap(null, _assets);
+            return;
+        }
+        var start = MonthlyRecaps.LastMonthStart(now, TimeZoneInfo.Local);
+        var page = await _history.GetAsync(me, MaxMonthlyGames, ct, start).ConfigureAwait(false);
+        var end = MonthlyRecaps.NextMonthStart(start, TimeZoneInfo.Local);
+        var games = page.Games.Where(g => g.Entry.IsStandard && g.Entry.StartTime < end).ToList();
+        var bracket = RankGoal.Bracket(RankGoal.Resolve(_settings.CurrentValue.Goal, page.Rank.Current));
+        var perHero = new Dictionary<int, HeroRates>();
+        var scored = new List<(MatchHistoryEntry, GameScoreResult?)>();
+        foreach (var g in games)
+        {
+            var r = await RatesAsync(g.Entry.HeroId, bracket, perHero, ct).ConfigureAwait(false);
+            scored.Add((g.Entry, GameScore.Of(g.Detail, g.Entry.Duration, r.Gate, _assets.ItemCost, r.Fight, r.At10)));
+        }
+        var recap = MonthlyRecaps.Build(scored, start, TimeZoneInfo.Local);
+        _state.SetMonthlyRecap(recap, _assets);
+        _log.LogInformation("Monthly recap: {Games} games", recap?.Games ?? 0);
+    }
+
+    /// <summary>A busy month, capped so it still costs one bulk call for the details not cached yet.</summary>
+    private const int MaxMonthlyGames = 150;
 
     /// <summary>Two weeks of games, capped so a very busy fortnight still costs one bulk call.</summary>
     private const int MaxWeeklyGames = 80;

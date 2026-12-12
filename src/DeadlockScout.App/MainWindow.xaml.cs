@@ -124,6 +124,20 @@ public partial class MainWindow : Window
         if (sender is FrameworkElement { Tag: long matchId }) _shell.OpenGame(matchId);
     }
 
+    private void OpenBestGame(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is OverlayState { Monthly.BestMatchId: > 0 and var id }) _shell.OpenGame(id);
+    }
+
+    /// <summary>The monthly recap's card on the clipboard (2.0); the button says for a moment whether it worked.</summary>
+    private async void CopyRecapCard(object sender, RoutedEventArgs e)
+    {
+        bool ok = DataContext is OverlayState s && Services.ShareCard.Copy(s.Monthly);
+        RecapShareButton.Content = ok ? "Copied" : "Could not copy";
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        RecapShareButton.Content = "Copy as image";
+    }
+
     /// <summary>The last match's share card on the clipboard; the button says for a moment whether it worked.</summary>
     private async void CopyShareCard(object sender, RoutedEventArgs e)
     {

@@ -257,6 +257,29 @@ public sealed class FocusViewModel : ObservableObject
     public bool HasData { get => _hasData; set => Set(ref _hasData, value); }
 }
 
+/// <summary>Last month on one card (2.0), on Home in a month's first week.</summary>
+public sealed class MonthlyRecapViewModel : ObservableObject
+{
+    private string _caption = "", _headline = "";
+    private bool _hasData;
+    private long _bestMatchId;
+    private IReadOnlyList<string> _shareLines = Array.Empty<string>();
+    /// <summary>"NOVEMBER RECAP".</summary>
+    public string Caption { get => _caption; set => Set(ref _caption, value); }
+    /// <summary>"38 games · 21 won, 17 lost (55%)".</summary>
+    public string Headline { get => _headline; set => Set(ref _headline, value); }
+    public TileViewModel Rank { get; } = new("Rank");
+    public TileViewModel Score { get; } = new("Average score");
+    public TileViewModel Improved { get; } = new("Most improved");
+    public TileViewModel Best { get; } = new("Best game");
+    /// <summary>The best game's match id, 0 when no game was scored.</summary>
+    public long BestMatchId { get => _bestMatchId; set { Set(ref _bestMatchId, value); Raise(nameof(HasBest)); } }
+    public bool HasBest => _bestMatchId > 0;
+    /// <summary>The card's lines as text, for Copy as image: your own numbers only.</summary>
+    public IReadOnlyList<string> ShareLines { get => _shareLines; set => Set(ref _shareLines, value); }
+    public bool HasData { get => _hasData; set => Set(ref _hasData, value); }
+}
+
 /// <summary>The post-match report, in the main window.</summary>
 public sealed class PostMatchViewModel : ObservableObject
 {
