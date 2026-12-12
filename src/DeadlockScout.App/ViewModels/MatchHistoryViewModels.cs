@@ -53,9 +53,30 @@ public sealed class MatchHistoryViewModel : ObservableObject
 
     public void SetFocus(NextFocus? focus)
     {
+        _focus = focus;
         FocusGoal = focus is null ? "" : char.ToUpperInvariant(focus.Goal[0]) + focus.Goal[1..];
         FocusWhy = focus?.Why ?? "";
+        foreach (var g in Games) g.SetFocus(focus);
     }
+    private NextFocus? _focus;
+    /// <summary>The focus the games are checked against, for cards loaded after it was set.</summary>
+    public NextFocus? Focus => _focus;
+
+    private GameCardViewModel? _selectedGame;
+    /// <summary>The game open on the right of Games (2.0); null shows every section of the page's games.</summary>
+    public GameCardViewModel? SelectedGame
+    {
+        get => _selectedGame;
+        set
+        {
+            if (ReferenceEquals(_selectedGame, value)) return;
+            if (_selectedGame is { } old) old.IsExpanded = false;
+            Set(ref _selectedGame, value);
+            if (value is not null) value.IsExpanded = true; // its timelines and counter items load as before
+            Raise(nameof(HasSelectedGame));
+        }
+    }
+    public bool HasSelectedGame => _selectedGame is not null;
     private bool _hasLaneRows;
     private string _laneTitle = "";
     public bool HasLaneRows { get => _hasLaneRows; private set => Set(ref _hasLaneRows, value); }
@@ -985,7 +1006,25 @@ public sealed class GameCardViewModel : ObservableObject
     /// <summary>"Oracle gate on Haze: 28.6k by 34:12 (836/min) · you 31.2k, +9%".</summary>
     public string GoalText { get => _goalText; private set => Set(ref _goalText, value); }
     /// <summary>You against the gate at the end of the match: +0.09 is 9% ahead.</summary>
-    public double? GoalDelta { get => _goalDelta; private set => Set(ref _goalDelta, value); }
+    public double? GoalDelta { get => _goalDelta; private set { Set(ref _goalDelta, value); Raise(nameof(PaceShort)); } }
+    /// <summary>"+9%" for the games list (2.0); empty without a gate.</summary>
+    public string PaceShort => GoalDelta is { } d ? Format.Signed(d) : "";
+    /// <summary>"52 min ago · 34:12 · 8 / 3 / 11 · 31.2k souls 913/min · 2nd of 6 in souls · lobby Emissary 4", the picked game's line.</summary>
+    public string HeaderLine => string.Join(" · ", new[] { TimeAgo, DurationText, KdaLine, $"{SoulsText} {SpmText}", TeamRankText, BadgeText }.Where(x => !string.IsNullOrEmpty(x)));
+
+    private string _focusText = "";
+    private double? _focusHit;
+    /// <summary>"✓ Focus hit · 1 death before 10:00" (2.0): this game against your next-game focus; empty without one or a verdict.</summary>
+    public string FocusText { get => _focusText; private set => Set(ref _focusText, value); }
+    public double? FocusHit { get => _focusHit; private set => Set(ref _focusHit, value); }
+
+    /// <summary>Checks this game against <paramref name="focus"/>; a game that cannot say shows nothing.</summary>
+    public void SetFocus(NextFocus? focus)
+    {
+        var result = focus is null || Detail is null ? null : NextFocusPicker.Judge(focus, NextFocusPicker.Of(Detail, Duration, _cost), Duration);
+        FocusText = result?.Hit switch { true => $"✓ Focus hit · {result.Value}", false => $"✗ Focus missed · {result.Value}", _ => "" };
+        FocusHit = result?.Hit switch { true => 1, false => -1, _ => null };
+    }
 
     private string _itemTimingText = "";
     private double? _itemTimingGap;

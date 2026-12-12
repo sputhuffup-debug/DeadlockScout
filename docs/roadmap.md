@@ -641,7 +641,7 @@ Pages:
 - [x] **Home**: four tiles (today, rank with its forecast, pace against the gate over 20 games, last week), the next
   game focus with its progress since it was set, the last match with its chips and the focus result, and the four
   newest games, each a link into Games.
-- [ ] **Games, list and header**: your games on the left (mode, hero, ranked and friend filters, one line for the
+- [x] **Games, list and header**: your games on the left (mode, hero, ranked and friend filters, one line for the
   page's record against the gate), the picked game's header on the right (result, line, focus pill, Copy as image).
 - [ ] **Games, Summary and Laning tabs**: phases, team souls, the soul timeline with deaths and marks, the top three
   things to change (one each from build, fights and spending); the lane at 10:00, trooper kills and denies, the lane

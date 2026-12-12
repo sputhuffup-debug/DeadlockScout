@@ -404,7 +404,7 @@ public sealed class OverlayState
         RankTile.Note = string.Join(" · ", new[]
         {
             t.BadgeChange is { } c && c != 0 ? $"{(c > 0 ? "+" : "−")}{Math.Abs(c)} today" : null,
-            v.Forecast is { } fc ? RankForecasting.Text(fc, b => Format.Rank(b)) : null,
+            v.Forecast is { } fc ? RankForecasting.Text(fc, b => Format.Rank(b)).Replace("Rank: ", "") : null,
         }.Where(x => x is not null));
         RankTile.Delta = null; // the rank itself stays gold; its change is in the note
         var paced = v.HeroPool.Where(h => h.Pace is not null).ToList();

@@ -90,7 +90,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="GameCard" DataType="{x:Type vm:GameCardViewModel}">
-            <Border Style="{StaticResource Card}" Padding="0" Cursor="Hand" MouseLeftButtonUp="ToggleCard">
+            <Border Style="{StaticResource Card}" Padding="0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="5"/>
@@ -299,6 +299,48 @@
                 </Grid>
             </Border>
         </DataTemplate>
+        <!-- One game in the list (2.0): result edge, hero, K/D/A and when, pace against the gate -->
+        <DataTemplate x:Key="GameListRow" DataType="{x:Type vm:GameCardViewModel}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="4" Height="32" CornerRadius="2" Background="{Binding Edge}"/>
+                <ContentPresenter Grid.Column="1" Content="{Binding Hero}" ContentTemplate="{StaticResource HeroSquare}" Width="34" Height="34" Margin="10,0,10,0"/>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Hero.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding KdaLine, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding TimeAgo, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+                <TextBlock Grid.Column="3" Text="{Binding PaceShort}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,2,0"
+                           Foreground="{Binding GoalDelta, Converter={x:Static vm:Converters.DeltaBrush}}" ToolTip="{Binding GoalText}"/>
+            </Grid>
+        </DataTemplate>
+        <!-- The picked game (2.0): its header, then the card with everything about it -->
+        <DataTemplate x:Key="GameDetail" DataType="{x:Type vm:GameCardViewModel}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Content="Copy as image" Click="CopyGameCard" Padding="10,3" FontSize="12" VerticalAlignment="Center"
+                            ToolTip="Copies this game as a picture to paste into Discord: your own numbers only, no other player's name, and not the match id"/>
+                    <Border DockPanel.Dock="Right" Style="{StaticResource TagChip}" Margin="0,0,10,0" VerticalAlignment="Center"
+                            Visibility="{Binding FocusText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}" ToolTip="Your next-game focus, checked against this game">
+                        <TextBlock Text="{Binding FocusText}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding FocusHit, Converter={x:Static vm:Converters.DeltaBrush}}"/>
+                    </Border>
+                    <ContentPresenter Content="{Binding Hero}" ContentTemplate="{StaticResource HeroSquare}" Width="48" Height="48" Margin="0,0,14,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource PageTitle}" FontSize="22">
+                            <Run Text="{Binding Hero.Name, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding ResultText, Mode=OneWay}" Foreground="{Binding Edge}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding HeaderLine}" Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource GameCard}"/>
+            </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
     <DockPanel Margin="0,0,8,0">
@@ -416,8 +458,40 @@
                 <TextBlock Text=" · hover for what helps" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
             </StackPanel>
         </Border>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <!-- Games (2.0): the list on the left, the picked game on the right; with none picked, every section of the page's games -->
+        <Grid x:Name="Split">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="290"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <DockPanel Margin="0,0,14,0">
+                <Button DockPanel.Dock="Top" Click="ShowAllGames" HorizontalContentAlignment="Stretch" Cursor="Hand" Margin="0,0,0,6"
+                        ToolTip="Every section of the games shown: trends, goals, plans, phases, deaths, soul sources, fights and item timings">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" CornerRadius="10" Padding="12,9" Background="{StaticResource Surface}" BorderBrush="{StaticResource CardLine}" BorderThickness="1">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Gold}"/></Trigger>
+                                <DataTrigger Binding="{Binding HasSelectedGame}" Value="False"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Gold}"/></DataTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <StackPanel>
+                        <TextBlock Text="All of these games" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding GamesTitle}" Style="{StaticResource MutedText}"/>
+                    </StackPanel>
+                </Button>
+                <ListBox x:Name="GamesList" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
+                         ItemContainerStyle="{StaticResource GameRow}" ItemTemplate="{StaticResource GameListRow}"
+                         Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+            </DockPanel>
+        <ScrollViewer Grid.Column="1" x:Name="Scroller" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="Body">
+                <ContentControl Content="{Binding SelectedGame}" ContentTemplate="{StaticResource GameDetail}" Focusable="False"
+                                Visibility="{Binding HasSelectedGame, Converter={x:Static vm:Converters.VisibleIfTrue}}"/>
+                <StackPanel Visibility="{Binding HasSelectedGame, Converter={x:Static vm:Converters.CollapsedIfTrue}}">
                 <!-- The next game's focus (1.1): the same as the main window's, from your last 20 games against your rank gate -->
                 <Border Style="{StaticResource Card}" Padding="16,12" Visibility="{Binding HasFocus, Converter={x:Static vm:Converters.VisibleIfTrue}}">
                     <StackPanel>
@@ -801,10 +875,10 @@
                         <TextBlock Text="{Binding TimingVerdict}" FontWeight="SemiBold" Margin="0,8,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
-                <TextBlock Text="{Binding GamesTitle}" Style="{StaticResource Caption}" Margin="2,4,0,6"/>
-                <ItemsControl x:Name="GamesList" ItemsSource="{Binding Games}" ItemTemplate="{StaticResource GameCard}"/>
-                <TextBlock Text="Click a game to open its soul timeline and item purchases." Style="{StaticResource MutedText}" Margin="2,0,0,8"/>
+                <TextBlock Text="Pick a game on the left for its soul timeline, lane, fights and build." Style="{StaticResource EmptyState}" Margin="2,0,0,8"/>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
+        </Grid>
     </DockPanel>
 </UserControl>

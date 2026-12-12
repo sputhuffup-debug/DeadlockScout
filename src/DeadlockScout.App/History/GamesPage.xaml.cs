@@ -132,6 +132,8 @@ public partial class GamesPage : System.Windows.Controls.UserControl
     /// <summary>The header and the scrolling body, for the screenshot renderer.</summary>
     public FrameworkElement HeaderPart => Header;
     public FrameworkElement BodyPart => Body;
+    /// <summary>The list and the right side together (2.0), for the screenshots.</summary>
+    public FrameworkElement SplitPart => Split;
     /// <summary>The processing reminder at the bottom (0.8), for the screenshot renderer.</summary>
     public FrameworkElement ReminderPart => ProcessingReminder;
 
@@ -185,13 +187,39 @@ public partial class GamesPage : System.Windows.Controls.UserControl
     {
         if (_openWhenShown is not { } id || _vm.Games.FirstOrDefault(g => g.MatchId == id) is not { } card) return;
         _openWhenShown = null;
-        card.IsExpanded = true;
-        // Scroll it into view once the cards are laid out.
-        Dispatcher.BeginInvoke(() =>
+        _vm.SelectedGame = card;
+        GamesList.ScrollIntoView(card);
+        Scroller.ScrollToTop();
+    }
+
+    /// <summary>Screenshots: opens the page's first game.</summary>
+    public void PickFirstGame()
+    {
+        if (_vm.Games.Count > 0) _vm.SelectedGame = _vm.Games[0];
+    }
+
+    /// <summary>No game picked: every section of the page's games on the right.</summary>
+    public void ShowSummary() => _vm.SelectedGame = null;
+
+    private void ShowAllGames(object sender, RoutedEventArgs e) { ShowSummary(); Scroller.ScrollToTop(); }
+
+    /// <summary>The picked game as the share card, on the clipboard: your own numbers only.</summary>
+    private async void CopyGameCard(object sender, RoutedEventArgs e)
+    {
+        if (_vm.SelectedGame is not { } c || sender is not System.Windows.Controls.Button button) return;
+        var card = new PostMatchViewModel
         {
-            if (GamesList.ItemContainerGenerator.ContainerFromItem(card) is FrameworkElement row)
-                row.BringIntoView();
-        }, System.Windows.Threading.DispatcherPriority.Loaded);
+            Title = $"{c.Hero.Name} · {c.ResultText} · {c.DurationText} · {c.KdaLine} · {c.SoulsText} ({c.SpmText})",
+            Pace = c.GoalText,
+            Lane = c.LaneText,
+            Phases = c.PhaseResults.Count == 0 ? "" : "Phases: " + string.Join(" · ", c.PhaseResults.Select(p => $"{Phases.Name(p.Phase).ToLowerInvariant()} {(p.Delta is { } d ? Format.Signed(d) : "–")}")),
+            Won = c.ResultText.StartsWith("Vic", StringComparison.OrdinalIgnoreCase) || c.ResultText.StartsWith("Won", StringComparison.OrdinalIgnoreCase),
+            HasData = true,
+        };
+        bool ok = ShareCard.Copy(card);
+        button.Content = ok ? "Copied" : "Could not copy";
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        button.Content = "Copy as image";
     }
 
     /// <summary>Shows a page: the live one, or the demo for screenshots; the filter bar's choice applies to it.</summary>
@@ -218,7 +246,10 @@ public partial class GamesPage : System.Windows.Controls.UserControl
         if (_fullPage is not { } full) return;
         var filter = CurrentFilter();
         var page = filter.Apply(full);
+        long? picked = _vm.SelectedGame?.MatchId;
+        _vm.SelectedGame = null;
         _vm.Load(page, _assets, _icons, DateTimeOffset.Now);
+        foreach (var c in _vm.Games) c.SetFocus(_vm.Focus);
         if (!filter.IsAll) _vm.GamesTitle = $"Recent games · {page.Games.Count} of {full.Games.Count} shown";
         _vm.RefreshTargets();
         RefreshNotes();
@@ -242,6 +273,7 @@ public partial class GamesPage : System.Windows.Controls.UserControl
         }
         _iconTicks = 0;
         if (_icons is { Enabled: true }) _iconTimer.Start();
+        if (picked is { } id && _openWhenShown is null) _openWhenShown = id; // keep the picked game across a refresh or a filter
         OpenPendingGame();
     }
 
@@ -622,10 +654,6 @@ public partial class GamesPage : System.Windows.Controls.UserControl
     /// <summary>Clicks on the rank picker stay there instead of opening or closing the card around it.</summary>
     private void KeepCard(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
-    private void ToggleCard(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: GameCardViewModel card }) card.IsExpanded = !card.IsExpanded;
-    }
 
     /// <summary>
     /// The page the screenshots show: made-up games with real hero and item ids, so names and colours resolve from the
