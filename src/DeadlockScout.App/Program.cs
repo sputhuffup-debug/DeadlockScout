@@ -512,6 +512,8 @@ public static class Program
         services.AddHostedService(sp => sp.GetRequiredService<SessionRefreshService>());
         services.AddSingleton<PostMatchCoordinator>();
         services.AddHostedService(sp => sp.GetRequiredService<PostMatchCoordinator>());
+        // The Discord status (2.0), off by default: only the Discord app's local pipe.
+        services.AddHostedService<DiscordStatusService>();
         // Lane matchups: one hero-counter-stats table per bracket and patch.
         services.AddSingleton<RecentFormService>();
         services.AddSingleton<TeamFormService>();
