@@ -35,6 +35,7 @@ Valve publishes no official Deadlock API; the app combines files the game writes
 | Steam login config | `<Steam>\config\loginusers.vdf` + newest `userdata\<id>\config\localconfig.vdf` | Your account\_id (SteamID3) | Nothing |
 | Steam HTTP cache | `<Steam>\appcache\httpcache` | Full match metadata (net-worth series, items, deaths) after the client loads a match; replay URLs with salts | Open the match in-game once |
 | Windows registry | `HKCU\Software\Valve\Steam\SteamPath` | Steam install path | Nothing |
+| Discord app (2.0, optional, off by default) | named pipe `\\.\pipe\discord-ipc-0` to `-9` | Nothing read: the app only sets your status ("In a match · hero" and the time) through it | Discord running, `discord.status` on |
 
 ### deadlock-api.com
 

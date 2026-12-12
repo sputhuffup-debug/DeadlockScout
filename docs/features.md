@@ -103,6 +103,8 @@ The settings window, every section with its defaults: overlay panels and hotkeys
 
 ![The settings window with its section sidebar and all its sections](screenshots/settings.png)
 
+**Discord status** (2.0, off by default; Settings → Session and launch, `discord.status`): during a match of yours, your Discord status says "In a match", your hero and the time since the match clock started, and it is cleared when the match ends. It goes through the Discord app on this PC (its local connection) and nowhere else; never for a match you watch. It needs DeadlockScout's Discord application id (`discord.applicationId`, in the advanced settings).
+
 The diagnostics page with a made-up last match and API log (the setup lines are the screenshot runner's own).
 
 ![The diagnostics page: setup, last match, right now and API calls](screenshots/diagnostics.png)

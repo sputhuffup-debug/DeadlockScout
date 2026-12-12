@@ -40,6 +40,7 @@ public sealed record ScoutSettings
     public UpdateSettings Updates { get; init; } = new();
     public SecuritySettings Security { get; init; } = new();
     public CoachingSettings Coaching { get; init; } = new();
+    public DiscordSettings Discord { get; init; } = new();
     /// <summary>The next-game focus as picked (2.0): kept until it is done, so its progress has a start. Local only.</summary>
     public FocusSettings Focus { get; init; } = new();
     /// <summary>Your own note per enemy hero, by hero id (<see cref="Settings.MatchupNotes"/>); shown on the lane card. Local only.</summary>
@@ -508,6 +509,19 @@ public sealed record UpdateSettings
     public bool Check { get; init; } = true;
     /// <summary>The version that ran last, for the one "what's new" notice after an update (<see cref="Updates.WhatsNew"/>).</summary>
     public string? LastRunVersion { get; init; }
+}
+
+/// <summary>
+/// The Discord status (2.0), off by default: "In a match · Haze" with the time, through the Discord app on this PC (its
+/// local connection; nothing is sent anywhere else).
+/// </summary>
+public sealed record DiscordSettings
+{
+    public bool Status { get; init; }
+    /// <summary>DeadlockScout's application id on Discord (public, not a secret); Discord shows its name as the game.</summary>
+    public string ApplicationId { get; init; } = DefaultApplicationId;
+    /// <summary>Empty until DeadlockScout's Discord application is registered; the switch then says it needs one.</summary>
+    public const string DefaultApplicationId = "";
 }
 
 /// <summary>How the app protects its own process (never the game's).</summary>

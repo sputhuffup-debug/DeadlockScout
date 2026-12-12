@@ -617,6 +617,20 @@
                         </StackPanel>
                         <Grid Style="{StaticResource Row}">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Discord" Style="{StaticResource Label}"/>
+                            <StackPanel Grid.Column="1">
+                                <CheckBox IsChecked="{Binding DiscordStatus}" Content="Show &quot;In a match · your hero&quot; and the time as your Discord status" Margin="0,0,18,4" HorizontalAlignment="Left"
+                                          ToolTip="Through the Discord app on this PC (its local connection); nothing is sent anywhere else. Only your own matches, never one you watch, and cleared when the match ends."/>
+                                <TextBlock Text="Needs DeadlockScout's Discord application id: show the advanced settings to enter it" Style="{StaticResource Hint}" Foreground="{StaticResource Amber}"
+                                           Visibility="{Binding DiscordNeedsId, Converter={x:Static vm:Converters.VisibleIfTrue}}" Margin="0,0,0,8"/>
+                                <StackPanel Visibility="{Binding ShowAdvanced, Converter={x:Static vm:Converters.VisibleIfTrue}}" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="Application id" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBox Text="{Binding DiscordApplicationId, UpdateSourceTrigger=LostFocus}" Width="190" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <TextBlock Text="Replays" Style="{StaticResource Label}"/>
                             <StackPanel Grid.Column="1">
                                 <CheckBox IsChecked="{Binding AutoSubmitSalts}" Content="Share replay salts with deadlock-api.com" Margin="0,0,18,8" HorizontalAlignment="Left" ToolTip="Sends only the match ids and salts of your finished matches, so the API can process them"/>

@@ -676,8 +676,12 @@ New in 2.0:
   *Dec 12: shown in a month's first 7 days, local time; each game scored against the gate on its hero at your
   current rank goal; the area is the score part that rose most (3+ points) from the month's first half to its second
   (`Core/History/MonthlyRecaps`).*
-- [ ] **Discord status** (optional, off by default): "In a match · Haze · 14:00" through the Discord app on this PC
+- [x] **Discord status** (optional, off by default): "In a match · Haze · 14:00" through the Discord app on this PC
   (its local connection, nothing sent anywhere else); Settings switch.
+  *Dec 12: `Core/Social/DiscordPresence` (the pipe's frames and the status payload) and `Services/DiscordStatusService`;
+  your own matches only, the time from the match clock's start, cleared at the end. Discord shows the status under an
+  application's name, so it needs DeadlockScout's application id (`discord.applicationId`), registered once by the
+  owner on Discord's developer portal; until then the switch says so.*
 
 Release:
 
