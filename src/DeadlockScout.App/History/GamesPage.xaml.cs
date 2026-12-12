@@ -18,8 +18,9 @@ namespace DeadlockScout.App.History;
 /// game. Clicking a card opens its soul timeline, with each item bought marked on it, and the purchases in order. The
 /// timeline can carry a rank gate: the average souls of a chosen rank on the game's hero, the tier above yours to start.
 /// </summary>
-public partial class MatchHistoryWindow : Window
+public partial class GamesPage : System.Windows.Controls.UserControl
 {
+    private bool _loadedOnce;
     public const int GameCount = 20;
 
     private readonly MatchHistoryService? _service;
@@ -68,7 +69,7 @@ public partial class MatchHistoryWindow : Window
     /// <param name="fightRates">A rank tier's fight rates on a hero (hero id, tier), for the fight stats (1.1).</param>
     /// <param name="targets">Your targets, checked against every game; <paramref name="saveTargets"/> writes edits back to settings.</param>
     /// <param name="notes">Your matchup notes by hero id; <paramref name="saveNote"/> writes one back to settings (empty removes it).</param>
-    public MatchHistoryWindow(MatchHistoryService? service, AssetCatalog assets, ItemIcons? icons, uint me,
+    public GamesPage(MatchHistoryService? service, AssetCatalog assets, ItemIcons? icons, uint me,
                               Func<int, int, CancellationToken, Task<PaceCurve?>>? goalCurves = null, GoalSettings? goal = null, Action<bool>? saveLowRanks = null,
                               Func<int, int, CancellationToken, Task<IReadOnlyDictionary<long, ItemTiming>>>? itemTimings = null,
                               Func<int, int, CancellationToken, Task<IReadOnlyList<CounterItem>>>? counterItems = null,
@@ -123,8 +124,9 @@ public partial class MatchHistoryWindow : Window
         };
         SendButton.Visibility = sendMatches is null ? Visibility.Collapsed : Visibility.Visible;
         AddMatchPanel.Visibility = addMatch is null ? Visibility.Collapsed : Visibility.Visible;
-        Loaded += async (_, _) => await LoadAsync();
-        Closed += (_, _) => _iconTimer.Stop();
+        // A page is loaded each time the main window shows it: the history is read the first time only.
+        Loaded += async (_, _) => { if (_loadedOnce) return; _loadedOnce = true; await LoadAsync(); };
+        Unloaded += (_, _) => _iconTimer.Stop();
     }
 
     /// <summary>The header and the scrolling body, for the screenshot renderer.</summary>
@@ -240,7 +242,7 @@ public partial class MatchHistoryWindow : Window
             Filter = "CSV for a spreadsheet (*.csv)|*.csv",
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         string? gate = _vm.Goal?.Text;
         var rows = _vm.Games.Select(c => new CsvGame(c.Entry, c.HeroName, c.GoalDelta, c.GoalDelta is null ? null : gate, Format.Rank(c.Entry.RankedBadge)));
         try

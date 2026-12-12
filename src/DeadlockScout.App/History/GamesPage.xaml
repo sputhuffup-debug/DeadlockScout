@@ -1,12 +1,11 @@
-<Window x:Class="DeadlockScout.App.History.MatchHistoryWindow"
+<UserControl x:Class="DeadlockScout.App.History.GamesPage"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DeadlockScout.App.ViewModels"
         xmlns:c="clr-namespace:DeadlockScout.App.Controls"
-        Title="DeadlockScout · Match history" Icon="pack://application:,,,/Assets/app.ico" Width="1140" Height="880"
-        Style="{StaticResource ScoutWindow}">
+             Background="{StaticResource Bg}">
     <!-- Colours, cards, captions and buttons come from Themes/Theme.xaml. -->
-    <Window.Resources>
+    <UserControl.Resources>
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
             <Setter Property="FontSize" Value="13"/>
@@ -300,9 +299,9 @@
                 </Grid>
             </Border>
         </DataTemplate>
-    </Window.Resources>
+    </UserControl.Resources>
 
-    <DockPanel Margin="24,18,20,12">
+    <DockPanel Margin="0,0,8,0">
         <StackPanel x:Name="Header" DockPanel.Dock="Top">
             <!-- The status sits between the title and the buttons and wraps there, never under the buttons -->
             <Grid Margin="0,0,0,10">
@@ -311,8 +310,8 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Match history" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="1" Text="{Binding Status}" Style="{StaticResource MutedText}" Margin="14,0,14,0" VerticalAlignment="Center"
+                <!-- The page's title is the main window's header (2.0) -->
+                <TextBlock Grid.Column="1" Text="{Binding Status}" Style="{StaticResource MutedText}" Margin="0,0,14,0" VerticalAlignment="Center"
                            TextWrapping="Wrap"/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Content="Export" Click="ExportCsv" Margin="0,0,8,0" Style="{StaticResource IconButton}" Tag="&#xE896;"
@@ -808,4 +807,4 @@
             </StackPanel>
         </ScrollViewer>
     </DockPanel>
-</Window>
+</UserControl>

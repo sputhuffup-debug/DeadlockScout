@@ -9,14 +9,14 @@ namespace DeadlockScout.App.Settings;
 /// laning timers, objectives, audio cues, the live feed and API key, benchmarks, OCR, and session options. Changes are
 /// written to settings.json at once and apply live; "Open settings.json" is still there for anything not shown here.
 /// </summary>
-public partial class SettingsWindow : Window
+public partial class SettingsPage : System.Windows.Controls.UserControl
 {
     private readonly SettingsViewModel _vm;
     private readonly AudioCuePlayer? _audio;
     private readonly Action _calibrate;
     private readonly Action _openFile;
 
-    public SettingsWindow(SettingsViewModel vm, AudioCuePlayer? audio, Action calibrate, Action openFile)
+    public SettingsPage(SettingsViewModel vm, AudioCuePlayer? audio, Action calibrate, Action openFile)
     {
         InitializeComponent();
         _vm = vm;
@@ -68,7 +68,7 @@ public partial class SettingsWindow : Window
             Filter = BackupFilter,
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
-        if (dialog.ShowDialog(this) == true) _vm.BackUp(dialog.FileName);
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true) _vm.BackUp(dialog.FileName);
     }
 
     private void Restore(object sender, RoutedEventArgs e)
@@ -79,8 +79,8 @@ public partial class SettingsWindow : Window
             Filter = BackupFilter,
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
-        if (dialog.ShowDialog(this) != true) return;
-        if (System.Windows.MessageBox.Show(this, "Replace every setting and the overlay layout with the backup's? The API key and this PC's Steam folder stay as they are.",
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        if (System.Windows.MessageBox.Show(Window.GetWindow(this)!, "Replace every setting and the overlay layout with the backup's? The API key and this PC's Steam folder stay as they are.",
                 "Restore settings", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK)
             _vm.Restore(dialog.FileName);
     }

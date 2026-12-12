@@ -16,7 +16,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add("Toggle overlay", null, (_, _) => toggleOverlay());
         menu.Items.Add($"Lobby stats ({scoutHotkey})", null, (_, _) => toggleScout());
         menu.Items.Add("Preview overlay (on/off)", null, (_, _) => previewOverlay());
-        menu.Items.Add("Match history", null, (_, _) => matchHistory());
+        menu.Items.Add("Games", null, (_, _) => matchHistory());
         menu.Items.Add("Calibrate OCR regions", null, (_, _) => calibrateOcr());
         if (settings is not null) menu.Items.Add("Settings", null, (_, _) => settings());
         if (setup is not null) menu.Items.Add("Setup wizard", null, (_, _) => setup());

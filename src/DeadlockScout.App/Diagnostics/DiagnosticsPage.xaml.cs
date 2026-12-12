@@ -8,13 +8,13 @@ namespace DeadlockScout.App.Diagnostics;
 /// now, and every API call since it started, with "Copy diagnostics" for a bug report. Refreshes once a second while
 /// open, and the setup lines every five.
 /// </summary>
-public partial class DiagnosticsWindow : Window
+public partial class DiagnosticsPage : System.Windows.Controls.UserControl
 {
     private readonly DiagnosticsViewModel _vm;
     private readonly DispatcherTimer _timer;
     private int _ticks;
 
-    public DiagnosticsWindow(DiagnosticsViewModel vm, Action? refreshSetup = null)
+    public DiagnosticsPage(DiagnosticsViewModel vm, Action? refreshSetup = null)
     {
         InitializeComponent();
         _vm = vm;
@@ -26,8 +26,9 @@ public partial class DiagnosticsWindow : Window
             _vm.Refresh();
             if (++_ticks % 5 == 0) refreshSetup?.Invoke();
         };
-        _timer.Start();
-        Closed += (_, _) => _timer.Stop();
+        // Refreshed once a second only while the page is on screen.
+        Loaded += (_, _) => { _vm.Refresh(); _timer.Start(); };
+        Unloaded += (_, _) => _timer.Stop();
     }
 
     /// <summary>The scrolling page, for the screenshot renderer.</summary>

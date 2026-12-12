@@ -250,6 +250,14 @@ public static class Program
     /// the overlay over a plain backdrop. Starts no detector and no live feed; the only network call is the hero names.
     /// Run by .github/workflows/screenshots.yml on a Windows runner.
     /// </summary>
+    /// <summary>A page in a plain window of its own, at the top left of the screen, for its screenshot.</summary>
+    private static Window ShotHost(FrameworkElement page, double width, double height) => new()
+    {
+        Title = "DeadlockScout", Content = new System.Windows.Controls.Border { Padding = new Thickness(24, 18, 16, 12), Child = page }, Width = width, Height = height,
+        Style = (Style)System.Windows.Application.Current.FindResource("ScoutWindow"),
+        WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0,
+    };
+
     private static int RenderScreenshots(string folder)
     {
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly; // CI runners have no GPU
@@ -292,14 +300,14 @@ public static class Program
 
                 var backdrop = new LinearGradientBrush(System.Windows.Media.Color.FromRgb(0x33, 0x3D, 0x47), System.Windows.Media.Color.FromRgb(0x0C, 0x0F, 0x12), 90);
                 // The match history with demo games, the first opened on its timelines.
-                var history = new MatchHistoryWindow(null, host.Services.GetRequiredService<AssetCatalog>(), host.Services.GetRequiredService<ItemIcons>(), 0,
-                    (hero, tier, _) => Task.FromResult<PaceCurve?>(MatchHistoryWindow.DemoGoalCurve(hero, tier)),
-                    itemTimings: (hero, tier, _) => Task.FromResult(MatchHistoryWindow.DemoItemTimings(hero, tier)),
-                    counterItems: (mine, enemy, _) => Task.FromResult(MatchHistoryWindow.DemoCounters(mine, enemy)),
-                    sourceRates: (hero, tier, _) => Task.FromResult<SourceRates?>(MatchHistoryWindow.DemoSourceRates(hero, tier)),
-                    fightRates: (hero, tier, _) => Task.FromResult<FightRates?>(MatchHistoryWindow.DemoFightRates(hero, tier)),
-                    at10Rates: (hero, tier, _) => Task.FromResult<LaneRates?>(MatchHistoryWindow.DemoAt10Rates(hero, tier)),
-                    abilityOrders: (hero, tier, _) => Task.FromResult(MatchHistoryWindow.DemoAbilityOrders(hero, tier)),
+                var history = new GamesPage(null, host.Services.GetRequiredService<AssetCatalog>(), host.Services.GetRequiredService<ItemIcons>(), 0,
+                    (hero, tier, _) => Task.FromResult<PaceCurve?>(GamesPage.DemoGoalCurve(hero, tier)),
+                    itemTimings: (hero, tier, _) => Task.FromResult(GamesPage.DemoItemTimings(hero, tier)),
+                    counterItems: (mine, enemy, _) => Task.FromResult(GamesPage.DemoCounters(mine, enemy)),
+                    sourceRates: (hero, tier, _) => Task.FromResult<SourceRates?>(GamesPage.DemoSourceRates(hero, tier)),
+                    fightRates: (hero, tier, _) => Task.FromResult<FightRates?>(GamesPage.DemoFightRates(hero, tier)),
+                    at10Rates: (hero, tier, _) => Task.FromResult<LaneRates?>(GamesPage.DemoAt10Rates(hero, tier)),
+                    abilityOrders: (hero, tier, _) => Task.FromResult(GamesPage.DemoAbilityOrders(hero, tier)),
                     nextFocus: () => new NextFocus(FocusArea.LaningDeaths, 1, "one laning death at most", "You died 1.8 times a game before 10:00 over 20 games.", 20),
                     targets: new TargetSettings { LaningSpm = 420, MaxLaningDeaths = 1, FixPhase = GamePhase.Mid },
                     sendMatches: _ => Task.FromResult("demo"),   // shows the Send button; never pressed in the shot
@@ -307,23 +315,21 @@ public static class Program
                     // Two made-up matchup notes (Lady Geist, Abrams), so the notes card shows written ones; nothing is saved.
                     notes: new Dictionary<int, string> { [4] = "Poke her early; her lifesteal wins long trades", [6] = "Stay out of melee range until he has used his charge" },
                     addMatch: (_, _) => Task.CompletedTask, // shows the "Missing a match?" box; never used in the shot
-                    itemStats: (hero, tier, _) => Task.FromResult(MatchHistoryWindow.DemoItemStats(hero, tier)),
-                    plans: MatchHistoryWindow.DemoPlans(host.Services.GetRequiredService<AssetCatalog>().ItemCost))
-                {
-                    WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0,
-                };
-                history.Show();
-                history.ShowPage(MatchHistoryWindow.DemoPage(DateTimeOffset.Now));
+                    itemStats: (hero, tier, _) => Task.FromResult(GamesPage.DemoItemStats(hero, tier)),
+                    plans: GamesPage.DemoPlans(host.Services.GetRequiredService<AssetCatalog>().ItemCost));
+                var historyHost = ShotHost(history, 1140, 880);
+                historyHost.Show();
+                history.ShowPage(GamesPage.DemoPage(DateTimeOffset.Now));
                 history.PickMoment(new TimeSpan(0, 18, 30)); // the line and every player's net worth at 18:30
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 ScreenshotRenderer.RenderStacked(new[] { history.HeaderPart, history.ReminderPart, history.BodyPart }, history.Background, Path.Combine(folder, "match-history.png"),
-                    ((FrameworkElement)history.Content).Margin);
+                    new Thickness(24, 18, 16, 12));
                 // The hero page: the same history with Haze picked, its card on top and every section of its games.
                 history.OpenHeroPage(13);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 ScreenshotRenderer.RenderStacked(new[] { history.HeaderPart, history.BodyPart }, history.Background, Path.Combine(folder, "hero-page.png"),
-                    ((FrameworkElement)history.Content).Margin);
-                history.Close();
+                    new Thickness(24, 18, 16, 12));
+                historyHost.Close();
 
                 // The setup wizard on its Steam step: a fresh runner has no Steam, so its checks show what a new player sees.
                 var setup = new DeadlockScout.App.Setup.SetupWindow(
@@ -343,27 +349,23 @@ public static class Program
                 setup.Close();
 
                 // The settings window with the defaults: its section sidebar and every section in one tall image.
-                var settingsWindow = new DeadlockScout.App.Settings.SettingsWindow(
-                    new DeadlockScout.App.Settings.SettingsViewModel(host.Services.GetRequiredService<JsonSettingsMonitor>()), null, () => { }, () => { })
-                {
-                    WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0,
-                };
-                settingsWindow.Show();
+                var settingsWindow = new DeadlockScout.App.Settings.SettingsPage(
+                    new DeadlockScout.App.Settings.SettingsViewModel(host.Services.GetRequiredService<JsonSettingsMonitor>()), null, () => { }, () => { });
+                var settingsHost = ShotHost(settingsWindow, 940, 780);
+                settingsHost.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 ScreenshotRenderer.RenderStacked(new[] { settingsWindow.RootPart }, settingsWindow.Background, Path.Combine(folder, "settings.png"), new Thickness(14)); // the section sidebar and every section, full height
-                settingsWindow.Close();
+                settingsHost.Close();
 
                 // The diagnostics page with a made-up last match and API log; the setup lines are the runner's own.
-                var diagnosticsWindow = new DeadlockScout.App.Diagnostics.DiagnosticsWindow(new DeadlockScout.App.Diagnostics.DiagnosticsViewModel(
-                    DeadlockScout.App.Diagnostics.DiagnosticsWindow.DemoLog(DateTimeOffset.UtcNow), host.Services.GetRequiredService<OverlayState>(),
-                    host.Services.GetRequiredService<JsonSettingsMonitor>(), () => 0, liveOverride: () => DeadlockScout.App.Diagnostics.DiagnosticsWindow.DemoLive))
-                {
-                    WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0,
-                };
-                diagnosticsWindow.Show();
+                var diagnosticsWindow = new DeadlockScout.App.Diagnostics.DiagnosticsPage(new DeadlockScout.App.Diagnostics.DiagnosticsViewModel(
+                    DeadlockScout.App.Diagnostics.DiagnosticsPage.DemoLog(DateTimeOffset.UtcNow), host.Services.GetRequiredService<OverlayState>(),
+                    host.Services.GetRequiredService<JsonSettingsMonitor>(), () => 0, liveOverride: () => DeadlockScout.App.Diagnostics.DiagnosticsPage.DemoLive));
+                var diagnosticsHost = ShotHost(diagnosticsWindow, 820, 760);
+                diagnosticsHost.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 ScreenshotRenderer.RenderStacked(new[] { diagnosticsWindow.BodyPart }, diagnosticsWindow.Background, Path.Combine(folder, "diagnostics.png"), new Thickness(16));
-                diagnosticsWindow.Close();
+                diagnosticsHost.Close();
 
                 // The overlay shots show every panel (the Full layout); a fresh install starts calmer (0.9).
                 var shotMonitor = host.Services.GetRequiredService<JsonSettingsMonitor>();

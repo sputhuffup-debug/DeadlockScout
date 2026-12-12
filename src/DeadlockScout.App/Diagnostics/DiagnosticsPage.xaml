@@ -1,12 +1,11 @@
-<Window x:Class="DeadlockScout.App.Diagnostics.DiagnosticsWindow"
+<UserControl x:Class="DeadlockScout.App.Diagnostics.DiagnosticsPage"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DeadlockScout.App.ViewModels"
         xmlns:d="clr-namespace:DeadlockScout.App.Diagnostics"
-        Title="DeadlockScout · Diagnostics" Icon="pack://application:,,,/Assets/app.ico" Width="820" Height="760"
-        Style="{StaticResource ScoutWindow}">
+             Background="{StaticResource Bg}">
     <!-- Refreshed once a second while open. "Copy diagnostics" leaves out account ids, player names and the API key. -->
-    <Window.Resources>
+    <UserControl.Resources>
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
             <Setter Property="FontSize" Value="13"/>
@@ -42,8 +41,8 @@
                 <TextBlock Grid.Column="6" Text="{Binding Waits}" Foreground="{StaticResource Muted}"/>
             </Grid>
         </DataTemplate>
-    </Window.Resources>
-    <DockPanel Margin="16,12">
+    </UserControl.Resources>
+    <DockPanel Margin="0,0,8,0">
         <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <TextBlock Text="{Binding CopyStatus}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,440,0"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -119,4 +118,4 @@
             </StackPanel>
         </ScrollViewer>
     </DockPanel>
-</Window>
+</UserControl>

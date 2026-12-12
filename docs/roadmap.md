@@ -630,9 +630,11 @@ Foundation:
   what they show, so every later line only arranges parts. *Dec 12: `Themes/Parts.xaml`, merged after `Theme.xaml`; the
   match history's shared templates (deltas, item and hero squares, pills) moved there unchanged, the Overview's card
   titles use `CardTitle`.*
-- [ ] **The new shell**: one main window with Home, Games, Heroes and Settings in the sidebar (Diagnostics moves under
+- [x] **The new shell**: one main window with Home, Games, Heroes and Settings in the sidebar (Diagnostics moves under
   Settings), the status pill in its header, and the overlay switches at the sidebar's foot; the match history stops
-  being a window of its own (its hotkey and tray item open the Games page).
+  being a window of its own (its hotkey and tray item open the Games page). *Dec 12: the history, settings and
+  diagnostics windows became pages (`History/GamesPage`, `Settings/SettingsPage`, `Diagnostics/DiagnosticsPage`) as they
+  were, so the later lines rebuild them in place; Heroes says where to look until its page lands.*
 
 Pages:
 

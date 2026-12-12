@@ -64,12 +64,9 @@ public sealed class AppShell
     private readonly GameWindowTracker _gameWindow = new();
     private readonly DispatcherTimer _releaseTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private MainWindow? _main;
-    private SettingsWindow? _settingsWindow;
     private SettingsViewModel? _settingsVm;
-    private DiagnosticsWindow? _diagnosticsWindow;
     private SetupWindow? _setupWindow;
     private CalibrationWindow? _calibration;
-    private MatchHistoryWindow? _history;
     private bool _previewDemo; // the preview loaded the demo lobby, so stopping the preview takes it down again
     private bool _exiting, _hiddenOnce;
     private long _releasedFrom;
@@ -128,6 +125,13 @@ public sealed class AppShell
         RefreshDetection();
     }
 
+    /// <summary>Opens the main window (building it if it was released to the tray) on <paramref name="page"/>.</summary>
+    public void ShowPage(AppPage page)
+    {
+        ShowMain();
+        _main?.ShowPage(page);
+    }
+
     private bool _rebuilding;
     private DateTimeOffset _lastRebuild = DateTimeOffset.MinValue;
 
@@ -182,7 +186,7 @@ public sealed class AppShell
     {
         _exiting = true;
         _releaseTimer.Stop();
-        foreach (var w in new System.Windows.Window?[] { _main, _settingsWindow, _diagnosticsWindow, _setupWindow, _calibration, _history })
+        foreach (var w in new System.Windows.Window?[] { _main, _setupWindow, _calibration })
             try { w?.Close(); } catch { }
     }
 
@@ -270,31 +274,29 @@ public sealed class AppShell
         _overlay.SetPreview(on);
     }
 
-    /// <summary>Opens the match history (one window at a time).</summary>
-    public void OpenMatchHistory()
-    {
-        if (_history is not null) { _history.Activate(); return; }
-        _history = new MatchHistoryWindow(_historyService, _assets, _icons, _paths.AccountId,
-            (hero, tier, ct) => RankCurves.GetAsync(hero, RankGoal.Bracket(tier), ct), _settings.CurrentValue.Goal,
-            include => _settings.Save(_settings.CurrentValue.WithLowRanks(include)),
-            (hero, tier, ct) => _builds.GetItemTimingsAsync(hero, RankGoal.Bracket(tier), ct),
-            (mine, enemy, ct) => _counters.GetAsync(mine, enemy, ct),
-            (hero, tier, ct) => _sources.GetAsync(hero, RankGoal.Bracket(tier), ct),
-            _settings.CurrentValue.Targets, targets => _settings.Save(_settings.CurrentValue.WithTargets(targets)),
-            async ct => SaltIngest.Describe(await _ingest.RunNowAsync(ct)),
-            () => _state.Friends,
-            _marks.For,
-            _settings.CurrentValue.MatchupNotes, (hero, text) => _settings.Save(_settings.CurrentValue.WithMatchupNote(hero, text)),
-            AddMatchAsync,
-            (hero, tier, ct) => _builds.GetItemStatsAsync(hero, RankGoal.Bracket(tier), ct),
-            _settings.CurrentValue.BuildPlans, (hero, items) => _settings.Save(_settings.CurrentValue.WithBuildPlan(hero, items)),
-            (hero, tier, ct) => _sources.GetFightAsync(hero, RankGoal.Bracket(tier), ct),
-            (hero, tier, ct) => _sources.GetAt10Async(hero, RankGoal.Bracket(tier), ct),
-            (hero, tier, ct) => _builds.GetAbilityOrdersAsync(hero, RankGoal.Bracket(tier), ct),
-            () => _state.NextFocus);
-        _history.Closed += (_, _) => _history = null;
-        _history.Show();
-    }
+    /// <summary>Opens the main window on its Games page (the match history before 2.0, its own window then).</summary>
+    public void OpenMatchHistory() => ShowPage(AppPage.Games);
+
+    /// <summary>The Games page, built when the main window first shows it.</summary>
+    public GamesPage CreateGamesPage()
+        => new GamesPage(_historyService, _assets, _icons, _paths.AccountId,
+                (hero, tier, ct) => RankCurves.GetAsync(hero, RankGoal.Bracket(tier), ct), _settings.CurrentValue.Goal,
+                include => _settings.Save(_settings.CurrentValue.WithLowRanks(include)),
+                (hero, tier, ct) => _builds.GetItemTimingsAsync(hero, RankGoal.Bracket(tier), ct),
+                (mine, enemy, ct) => _counters.GetAsync(mine, enemy, ct),
+                (hero, tier, ct) => _sources.GetAsync(hero, RankGoal.Bracket(tier), ct),
+                _settings.CurrentValue.Targets, targets => _settings.Save(_settings.CurrentValue.WithTargets(targets)),
+                async ct => SaltIngest.Describe(await _ingest.RunNowAsync(ct)),
+                () => _state.Friends,
+                _marks.For,
+                _settings.CurrentValue.MatchupNotes, (hero, text) => _settings.Save(_settings.CurrentValue.WithMatchupNote(hero, text)),
+                AddMatchAsync,
+                (hero, tier, ct) => _builds.GetItemStatsAsync(hero, RankGoal.Bracket(tier), ct),
+                _settings.CurrentValue.BuildPlans, (hero, items) => _settings.Save(_settings.CurrentValue.WithBuildPlan(hero, items)),
+                (hero, tier, ct) => _sources.GetFightAsync(hero, RankGoal.Bracket(tier), ct),
+                (hero, tier, ct) => _sources.GetAt10Async(hero, RankGoal.Bracket(tier), ct),
+                (hero, tier, ct) => _builds.GetAbilityOrdersAsync(hero, RankGoal.Bracket(tier), ct),
+                () => _state.NextFocus);
 
     /// <summary>
     /// A match added by id in the match history (0.7): kept with the matches the app saw you play, so it shows as a
@@ -319,23 +321,21 @@ public sealed class AppShell
         _calibration.Show();
     }
 
-    /// <summary>The diagnostics page: setup, the last match, API calls; one window at a time.</summary>
-    public void OpenDiagnosticsWindow()
-    {
-        if (_diagnosticsWindow is not null) { _diagnosticsWindow.Activate(); return; }
-        _diagnosticsWindow = new DiagnosticsWindow(new DiagnosticsViewModel(_diagnostics, _state, _settings, () => _paths.AccountId, _ocrSource, _guard), RefreshDetection);
-        _diagnosticsWindow.Closed += (_, _) => _diagnosticsWindow = null;
-        _diagnosticsWindow.Show();
-    }
+    /// <summary>Opens the main window on Settings' Diagnostics tab: setup, the last match, API calls.</summary>
+    public void OpenDiagnosticsWindow() => ShowPage(AppPage.Diagnostics);
 
-    /// <summary>The settings window, one at a time.</summary>
-    public void OpenSettingsWindow()
+    /// <summary>The Diagnostics tab, built when the main window first shows it.</summary>
+    public DiagnosticsPage CreateDiagnosticsPage()
+        => new(new DiagnosticsViewModel(_diagnostics, _state, _settings, () => _paths.AccountId, _ocrSource, _guard), RefreshDetection);
+
+    /// <summary>Opens the main window on its Settings page.</summary>
+    public void OpenSettingsWindow() => ShowPage(AppPage.Settings);
+
+    /// <summary>The Settings page, built when the main window first shows it; its view model outlives the window.</summary>
+    public SettingsPage CreateSettingsPage()
     {
-        if (_settingsWindow is not null) { _settingsWindow.Activate(); return; }
         _settingsVm ??= new SettingsViewModel(_settings);
-        _settingsWindow = new SettingsWindow(_settingsVm, _audio, OpenCalibration, OpenSettingsFile);
-        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
-        _settingsWindow.Show();
+        return new SettingsPage(_settingsVm, _audio, OpenCalibration, OpenSettingsFile);
     }
 
     /// <summary>
