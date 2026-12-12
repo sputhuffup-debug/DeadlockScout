@@ -650,9 +650,10 @@ Pages:
 - [x] **Games, Fights and Build tabs**: the four fight tiles and the deaths with souls unspent; the purchases against
   the gate, the plan check, the ability order and counter items; then the old history window's code is removed.
   *Dec 12: souls by source moved to Summary; the tile template moved to `Parts.xaml` for Home and Fights alike.*
-- [ ] **Heroes**: one page per hero (pool against the meta, record, pace, lane record, plan, matchup notes) and the
+- [x] **Heroes**: one page per hero (pool against the meta, record, pace, lane record, plan, matchup notes) and the
   summaries that pooled the history page (phases, soul sources, fights, item timings, goals, heroes that beat you),
-  now over that hero's games or all of them.
+  now over that hero's games or all of them. *Dec 12: the same history control in a heroes mode (your heroes on the
+  left in place of your games); Games now opens on its newest game and no longer carries the page-wide sections.*
 - [ ] **Settings and Diagnostics** in the shell's style: the same sections, the section list on the left, and
   Diagnostics with Copy check results as its last section.
 

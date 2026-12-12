@@ -45,6 +45,7 @@ public partial class GamesPage : System.Windows.Controls.UserControl
     private readonly Func<int, int, CancellationToken, Task<LaneRates?>>? _at10Rates;
     private readonly Func<int, int, CancellationToken, Task<IReadOnlyList<AbilityOrderStat>>>? _abilityOrders;
     private readonly Func<NextFocus?> _nextFocus;
+    private readonly Func<(string Pool, string Friends)>? _pool;
     private readonly Dictionary<(int Hero, int Tier), IReadOnlyList<AbilityOrderStat>?> _abilityCache = new();
     private readonly Dictionary<(int Hero, int Tier), LaneRates?> _at10Cache = new();
     private readonly Dictionary<(int Hero, int Tier), FightRates?> _fightCache = new();
@@ -85,8 +86,9 @@ public partial class GamesPage : System.Windows.Controls.UserControl
                               Func<int, int, CancellationToken, Task<FightRates?>>? fightRates = null,
                               Func<int, int, CancellationToken, Task<LaneRates?>>? at10Rates = null,
                               Func<int, int, CancellationToken, Task<IReadOnlyList<AbilityOrderStat>>>? abilityOrders = null,
-                              Func<NextFocus?>? nextFocus = null)
+                              Func<NextFocus?>? nextFocus = null, bool heroes = false, Func<(string Pool, string Friends)>? pool = null)
     {
+        _pool = pool;
         _nextFocus = nextFocus ?? (() => null);
         _abilityOrders = abilityOrders;
         _at10Rates = at10Rates;
@@ -115,6 +117,7 @@ public partial class GamesPage : System.Windows.Controls.UserControl
         _vm.IncludeLowRanks = _goal.IncludeLowRanks;
         _vm.SetTargets(targets ?? new TargetSettings());
         _vm.SetFocus(_nextFocus());
+        _vm.HeroesMode = heroes;
         _vm.PropertyChanged += OnVmChanged;
         DataContext = _vm;
         _iconTimer.Tick += (_, _) =>
@@ -201,7 +204,6 @@ public partial class GamesPage : System.Windows.Controls.UserControl
     /// <summary>No game picked: every section of the page's games on the right.</summary>
     public void ShowSummary() => _vm.SelectedGame = null;
 
-    private void ShowAllGames(object sender, RoutedEventArgs e) { ShowSummary(); Scroller.ScrollToTop(); }
 
     /// <summary>The picked game as the share card, on the clipboard: your own numbers only.</summary>
     private async void CopyGameCard(object sender, RoutedEventArgs e)
@@ -246,6 +248,7 @@ public partial class GamesPage : System.Windows.Controls.UserControl
         if (_fullPage is not { } full) return;
         var filter = CurrentFilter();
         var page = filter.Apply(full);
+        if (_pool?.Invoke() is { } pool) { _vm.PoolText = pool.Pool; _vm.FriendsText = pool.Friends; }
         long? picked = _vm.SelectedGame?.MatchId;
         _vm.SelectedGame = null;
         _vm.Load(page, _assets, _icons, DateTimeOffset.Now);
@@ -275,6 +278,8 @@ public partial class GamesPage : System.Windows.Controls.UserControl
         if (_icons is { Enabled: true }) _iconTimer.Start();
         if (picked is { } id && _openWhenShown is null) _openWhenShown = id; // keep the picked game across a refresh or a filter
         OpenPendingGame();
+        // Games opens on the newest game; the Heroes page has no picked game.
+        if (!_vm.HeroesMode && _vm.SelectedGame is null && _vm.Games.Count > 0) _vm.SelectedGame = _vm.Games[0];
     }
 
     private async void Refresh(object sender, RoutedEventArgs e) => await LoadAsync();

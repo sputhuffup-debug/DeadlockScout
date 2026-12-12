@@ -262,15 +262,6 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-                <!-- Your hero pool and the friends you queue with (until the Heroes page) -->
-                <Border Style="{StaticResource Card}" Visibility="{Binding Session.HeroPool, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}">
-                    <StackPanel>
-                        <TextBlock Text="YOUR POOL" Style="{StaticResource Caption}"/>
-                        <TextBlock Text="{Binding Session.HeroPool}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                        <TextBlock Text="{Binding Session.Teammates}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Visibility="{Binding Session.Teammates, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
-                    </StackPanel>
-                </Border>
                 <!-- Live pace: the same scoreboard as the overlay -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>

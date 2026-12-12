@@ -74,9 +74,33 @@ public sealed class MatchHistoryViewModel : ObservableObject
             Set(ref _selectedGame, value);
             if (value is not null) value.IsExpanded = true; // its timelines and counter items load as before
             Raise(nameof(HasSelectedGame));
+            RaiseModes();
         }
     }
     public bool HasSelectedGame => _selectedGame is not null;
+
+    private string _poolText = "", _friendsText = "";
+    /// <summary>Your hero pool against the meta at your rank (the Heroes page), from the session view.</summary>
+    public string PoolText { get => _poolText; set { Set(ref _poolText, value); Raise(nameof(HasPool)); } }
+    /// <summary>How you do with the friends you queue with (the Heroes page).</summary>
+    public string FriendsText { get => _friendsText; set => Set(ref _friendsText, value); }
+    public bool HasPool => _heroesMode && (_poolText.Length > 0 || _friendsText.Length > 0);
+
+    private bool _heroesMode;
+    /// <summary>
+    /// The Heroes page (2.0): the same history, with your heroes listed on the left instead of your games and every
+    /// section of the picked hero's games (or all of them) on the right.
+    /// </summary>
+    public bool HeroesMode { get => _heroesMode; set { Set(ref _heroesMode, value); RaiseModes(); } }
+    public bool GamesMode => !_heroesMode;
+    /// <summary>Games: the picked game on the right.</summary>
+    public bool ShowGameDetail => !_heroesMode && _selectedGame is not null;
+    /// <summary>Games with no game yet (an empty page): a hint instead.</summary>
+    public bool ShowPickHint => !_heroesMode && _selectedGame is null;
+    private void RaiseModes()
+    {
+        Raise(nameof(GamesMode)); Raise(nameof(ShowGameDetail)); Raise(nameof(ShowPickHint)); Raise(nameof(HasPool));
+    }
     private bool _hasLaneRows;
     private string _laneTitle = "";
     public bool HasLaneRows { get => _hasLaneRows; private set => Set(ref _hasLaneRows, value); }
