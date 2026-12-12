@@ -172,6 +172,28 @@ public partial class GamesPage : System.Windows.Controls.UserControl
         if (_vm.Games.Count > 0) _vm.Games[0].PickedTime = at;
     }
 
+    private long? _openWhenShown;
+
+    /// <summary>Opens one game (from Home's newest games), now if it is on the page, else once the page has loaded.</summary>
+    public void OpenGame(long matchId)
+    {
+        _openWhenShown = matchId;
+        OpenPendingGame();
+    }
+
+    private void OpenPendingGame()
+    {
+        if (_openWhenShown is not { } id || _vm.Games.FirstOrDefault(g => g.MatchId == id) is not { } card) return;
+        _openWhenShown = null;
+        card.IsExpanded = true;
+        // Scroll it into view once the cards are laid out.
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (GamesList.ItemContainerGenerator.ContainerFromItem(card) is FrameworkElement row)
+                row.BringIntoView();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
     /// <summary>Shows a page: the live one, or the demo for screenshots; the filter bar's choice applies to it.</summary>
     public void ShowPage(MatchHistoryPage page)
     {
@@ -220,6 +242,7 @@ public partial class GamesPage : System.Windows.Controls.UserControl
         }
         _iconTicks = 0;
         if (_icons is { Enabled: true }) _iconTimer.Start();
+        OpenPendingGame();
     }
 
     private async void Refresh(object sender, RoutedEventArgs e) => await LoadAsync();

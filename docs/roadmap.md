@@ -638,7 +638,7 @@ Foundation:
 
 Pages:
 
-- [ ] **Home**: four tiles (today, rank with its forecast, pace against the gate over 20 games, last week), the next
+- [x] **Home**: four tiles (today, rank with its forecast, pace against the gate over 20 games, last week), the next
   game focus with its progress since it was set, the last match with its chips and the focus result, and the four
   newest games, each a link into Games.
 - [ ] **Games, list and header**: your games on the left (mode, hero, ranked and friend filters, one line for the

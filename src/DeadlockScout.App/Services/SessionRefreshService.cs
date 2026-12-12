@@ -127,6 +127,7 @@ public sealed class SessionRefreshService : BackgroundService
         if (me == 0) return;
         var page = await _history.GetAsync(me, NextFocusPicker.Window, ct).ConfigureAwait(false);
         var games = page.Games.Where(g => g.Entry.IsStandard).Take(NextFocusPicker.Window).ToList();
+        _state.SetRecentGames(games.Take(4).Select(g => OverlayState.RecentRow(g.Entry, _assets, _clock.UtcNow)).ToList()); // Home's newest games (2.0)
         int tier = RankGoal.Resolve(_settings.CurrentValue.Goal, page.Rank.Current);
         var bracket = RankGoal.Bracket(tier);
         var curves = _benchmark?.Providers.FirstOrDefault(p => p.Name == AnalyticsBucketBenchmark.ProviderName) ?? (IPaceBenchmark?)_benchmark;

@@ -70,6 +70,13 @@ public partial class MainWindow : Window
         PageHost.Visibility = Visibility.Visible;
     }
 
+    /// <summary>Opens Games on one game.</summary>
+    public void OpenGame(long matchId)
+    {
+        ShowPage(AppPage.Games);
+        (_games as History.GamesPage)?.OpenGame(matchId);
+    }
+
     /// <summary>Settings with its two tabs, Settings and Diagnostics; <paramref name="diagnostics"/> picks the second.</summary>
     private FrameworkElement SettingsHost(bool diagnostics)
     {
@@ -117,6 +124,10 @@ public partial class MainWindow : Window
     private void ShowGames(object sender, RoutedEventArgs e) => ShowPage(AppPage.Games);
     private void ShowHeroes(object sender, RoutedEventArgs e) => ShowPage(AppPage.Heroes);
     private void ShowSettings(object sender, RoutedEventArgs e) => ShowPage(AppPage.Settings);
+    private void OpenRecentGame(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: long matchId }) _shell.OpenGame(matchId);
+    }
 
     /// <summary>The last match's share card on the clipboard; the button says for a moment whether it worked.</summary>
     private async void CopyShareCard(object sender, RoutedEventArgs e)
