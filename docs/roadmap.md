@@ -643,9 +643,10 @@ Pages:
   newest games, each a link into Games.
 - [x] **Games, list and header**: your games on the left (mode, hero, ranked and friend filters, one line for the
   page's record against the gate), the picked game's header on the right (result, line, focus pill, Copy as image).
-- [ ] **Games, Summary and Laning tabs**: phases, team souls, the soul timeline with deaths and marks, the top three
+- [x] **Games, Summary and Laning tabs**: phases, team souls, the soul timeline with deaths and marks, the top three
   things to change (one each from build, fights and spending); the lane at 10:00, trooper kills and denies, the lane
-  graph and the matchup note.
+  graph and the matchup note. *Dec 12: the rest of the game waits on a "More" tab until the next line splits it into
+  Fights and Build.*
 - [ ] **Games, Fights and Build tabs**: the four fight tiles and the deaths with souls unspent; the purchases against
   the gate, the plan check, the ability order and counter items; then the old history window's code is removed.
 - [ ] **Heroes**: one page per hero (pool against the meta, record, pace, lane record, plan, matchup notes) and the

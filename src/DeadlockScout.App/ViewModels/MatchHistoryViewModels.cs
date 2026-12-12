@@ -836,6 +836,7 @@ public sealed class GameCardViewModel : ObservableObject
             _momentAssets = assets;
             if (HistoryMath.Lane(d, e.Duration) is { } lane)
             {
+                _laneOpponents = lane.OpponentHeroes;
                 LaneMine = lane.Mine;
                 LaneTheirs = lane.Opponents;
                 var names = string.Join(" and ", lane.OpponentHeroes.Select(assets.HeroName));
@@ -1060,6 +1061,50 @@ public sealed class GameCardViewModel : ObservableObject
         foreach (var s in BuildResults) BuildSuggestions.Add(new BuildSuggestionViewModel(s, _buildAssets!, rank, HeroName));
         BuildTitle = $"BUILD AGAINST {rank.ToUpperInvariant()}";
         Raise(nameof(HasBuild));
+        _changeRank = rank;
+        RefreshChanges();
+    }
+
+    // ---- 2.0: the picked game's tabs, and its top three things to change ----
+
+    /// <summary>The picked game's tabs, in order.</summary>
+    private IReadOnlyList<int> _laneOpponents = Array.Empty<int>();
+    private string _laneNote = "";
+    /// <summary>"Your note on Lady Geist: poke her early" (2.0's Laning tab), from your matchup notes; empty without one.</summary>
+    public string LaneNote { get => _laneNote; private set => Set(ref _laneNote, value); }
+
+    /// <summary>Your matchup notes on the heroes you laned against.</summary>
+    public void SetLaneNotes(IReadOnlyDictionary<int, string> notes, AssetCatalog assets)
+        => LaneNote = string.Join("\n", _laneOpponents.Where(notes.ContainsKey).Select(h => $"Your note on {assets.HeroName(h)}: {notes[h]}"));
+
+    public static readonly IReadOnlyList<TabOption> TabList = new[] { new TabOption("Summary"), new TabOption("Laning"), new TabOption("More") };
+    public IReadOnlyList<TabOption> Tabs => TabList;
+    private int _tab;
+    /// <summary>The tab on screen: 0 Summary, 1 Laning, 2 More.</summary>
+    public int Tab
+    {
+        get => _tab;
+        set { if (value < 0) return; Set(ref _tab, value); Raise(nameof(OnSummary)); Raise(nameof(OnLaning)); Raise(nameof(OnMore)); }
+    }
+    public bool OnSummary => _tab == 0;
+    public bool OnLaning => _tab == 1;
+    public bool OnMore => _tab == 2;
+
+    private string _changeRank = "";
+    /// <summary>One each from build, fights and spending: what this game should have done differently (Summary).</summary>
+    public ObservableCollection<ChangeLine> Changes { get; } = new();
+    public bool HasChanges => Changes.Count > 0;
+
+    /// <summary>Recomputed whenever the build review, the fight numbers or the deaths change.</summary>
+    private void RefreshChanges()
+    {
+        Changes.Clear();
+        if (BuildSuggestions.FirstOrDefault() is { } build) Changes.Add(new ChangeLine("Build", build.Text));
+        if (FightResults.Where(f => FightStatsMath.Judged(f.Stat) && f.Delta < -FightStatsMath.Level).OrderBy(f => f.Delta).FirstOrDefault() is { } fight)
+            Changes.Add(new ChangeLine("Fights", $"{FightStatsMath.Name(fight.Stat)} {FightStatsMath.FormatRate(fight.Stat, fight.Rate)} against {(_changeRank.Length > 0 ? _changeRank + "'s" : "the gate's")} {FightStatsMath.FormatRate(fight.Stat, fight.ExpectedRate)}."));
+        if (DeathResults.Where(d => d.Unspent >= DeathReview.BigStash).OrderByDescending(d => d.Unspent).FirstOrDefault() is { } death)
+            Changes.Add(new ChangeLine("Spending", $"Died at {Format.Clock(death.At)} carrying about {death.Unspent:N0} souls unspent: buy before the fight."));
+        Raise(nameof(HasChanges));
     }
 
     private string _abilityText = "";
@@ -1144,6 +1189,7 @@ public sealed class GameCardViewModel : ObservableObject
               (gate is not null && rank.Length > 0 ? $" · the {rank} gate gained {Format.Count((int)Math.Round(DeathResults.Sum(d => d.GateGained ?? 0)))} meanwhile" : "");
         foreach (var d in DeathResults) DeathChips.Add(PhaseChipViewModel.Death(d, rank));
         BuildMarkers();
+        RefreshChanges();
     }
 
     /// <summary>"Souls from: troopers 4.7k · jungle 1.9k · kills 2.4k · objectives 2.3k · other 8.2k · 206 lost on death".</summary>
@@ -1186,6 +1232,8 @@ public sealed class GameCardViewModel : ObservableObject
         FightChips.Clear();
         FightResults = rank.Length == 0 ? Array.Empty<FightResult>() : FightStatsMath.Of(Detail?.Fight, Duration, rates);
         foreach (var r in FightResults) FightChips.Add(PhaseChipViewModel.Fight(r, rank));
+        _changeRank = rank;
+        RefreshChanges();
     }
 
     /// <summary>Laning, mid and late game against the gate; empty without one.</summary>
@@ -1534,3 +1582,8 @@ public sealed class BuildSuggestionViewModel
 /// <summary>One build plan on the page: the hero, its items in order and the page's record with and without it.</summary>
 public sealed record PlanRowViewModel(int HeroId, string Hero, IReadOnlyList<ItemChipViewModel> Items, string Record);
 
+/// <summary>A tab's label, for the tab strip (it binds Text).</summary>
+public sealed record TabOption(string Text);
+
+/// <summary>One of the picked game's things to change: the area and what to do.</summary>
+public sealed record ChangeLine(string Area, string Text);

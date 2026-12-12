@@ -448,6 +448,7 @@ public partial class GamesPage : System.Windows.Controls.UserControl
         _pickingNote = true;
         try { _vm.SetNotes(_notes, _fullPage?.Games.Select(g => g.Entry.HeroId) ?? Enumerable.Empty<int>(), _assets); }
         finally { _pickingNote = false; }
+        foreach (var card in _vm.Games) card.SetLaneNotes(_notes, _assets);
     }
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
