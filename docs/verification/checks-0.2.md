@@ -1,7 +1,7 @@
 # Checks on the owner's PC, before 0.3
 
-1.1.0 is the build to run them on (0.3.0 was the first candidate, 0.3.1 fixed the souls box for the "SOULS" label and
-haunted souls; 0.3.2 was never released; 0.3.3 is the last 0.3). 0.7.1 held the timers while the game is paused and took the ranks' names since July 2026; 0.9.0 was the release candidate, merged but never published; 1.0.0 carried it; 1.0.1 fixed the clock's glyph reads; 1.0.2 fixed the real cause of the blank main window (a timed-out live/url ended the match's feed silently); 1.0.3 stopped the memory growing match by match; 1.0.4 cleaned memory up between matches; 1.0.5 read a small clock whose digits touch; 1.0.6 spent live/url's scarce requests carefully and started your OCR pace at once; 1.0.7 kept Street Brawl apart from standard games; 1.1.0 adds the live feed and OCR lines to Copy check results, fight stats, trooper kills and denies at 10:00, the ability order check and the next game focus (check 27)
+2.0.0 is the build to run them on (0.3.0 was the first candidate, 0.3.1 fixed the souls box for the "SOULS" label and
+haunted souls; 0.3.2 was never released; 0.3.3 is the last 0.3). 0.7.1 held the timers while the game is paused and took the ranks' names since July 2026; 0.9.0 was the release candidate, merged but never published; 1.0.0 carried it; 1.0.1 fixed the clock's glyph reads; 1.0.2 fixed the real cause of the blank main window (a timed-out live/url ended the match's feed silently); 1.0.3 stopped the memory growing match by match; 1.0.4 cleaned memory up between matches; 1.0.5 read a small clock whose digits touch; 1.0.6 spent live/url's scarce requests carefully and started your OCR pace at once; 1.0.7 kept Street Brawl apart from standard games; 1.1.0 adds the live feed and OCR lines to Copy check results, fight stats, trooper kills and denies at 10:00, the ability order check and the next game focus (check 27); 2.0.0 is one app: Home, Games, Heroes and Settings pages, a score for every game, focus progress, a monthly recap and an optional Discord status (check 28)
 (Acolyte, Sentinel, Mystic, then Ritualist and Emissary a tier up); 0.7.0 adds post-match coaching to the match history: the team net worth graph, the lane
 graph and lane record, a match added by its id, build suggestions against the rank gate and your own build plan per
 hero (check 24); 0.6.4 draws the trends' win rate line for a hero with only a few games; 0.6.3 adds what the start-up catch-up found to Copy check results; 0.6.2 asks deadlock-api for matches finished while the app was closed (check 23);
@@ -99,7 +99,7 @@ in one block, scrubbed; paste that instead of copying them one by one. Roughly i
     logs answered, verification note 42). With OCR on, hold 3,000 souls or more without buying: the pace strip says
     "3.4k unspent: spend before you fight" with the HUD's number, and it goes the moment you buy. *Send:* whether the
     number matched the HUD and went away when you spent.
-17. **"What's new".** Updating from the tray (to 1.1.0) shows "Updated to 1.1.0" in the tray on the first start;
+17. **"What's new".** Updating from the tray (to 2.0.0) shows "Updated to 2.0.0" in the tray on the first start;
     a click opens its release notes. *Send:* whether it showed.
 18. **Back up and restore.** Settings → Back up… saves a `.dsbackup.json`; change a panel or
     move one, then Restore… that file: the layout comes back, and the live feed still works (the API key stayed).
@@ -157,7 +157,7 @@ in one block, scrubbed; paste that instead of copying them one by one. Roughly i
     wizard (tray → Setup wizard) offers Minimal, Standard and Full on its last page. Then run the fresh-PC dry run in
     `docs/release.md` if you have a spare PC or account. *Send:* whether Find found both boxes (and your resolution),
     whether the comparison's "gap opened" minutes match what you remember, and anything the wizard got wrong.
-26. **1.0.1's to 1.0.7's fixes, on 1.1.0.** In the calibration tool, select the clock box in a match: if it says the glyph reader sees more
+26. **1.0.1's to 1.0.7's fixes, on 2.0.0.** In the calibration tool, select the clock box in a match: if it says the glyph reader sees more
     shapes than the clock has characters, press **Find the boxes for me** (or draw it tighter) until it does not. After a
     match, Diagnostics' "Glyph reader:" line should show most clock reads as the glyphs'; when they fall back, it now says
     why. Play two or three matches in a row with the main window open: its cards should fill in every match; when
@@ -176,6 +176,16 @@ in one block, scrubbed; paste that instead of copying them one by one. Roughly i
     the ability order line; the "Fights against" card and the laning card's "By 10:00" line fill in. Copy check results
     has "Gate · live feed" and "Check 10 · OCR per box" lines. *Send:* Copy check results after the third match, and
     yes or no for each card.
+
+28. **2.0's one app (the 2.0 gate).** Update a 1.1 install to 2.0.0 from the tray: your settings, goals, build plans,
+    matchup notes and history are all still there. Play three standard matches. After each, Home's last match card,
+    the score tile and the recent games fill in, and the focus card's progress line ("… over N games · hit X of N")
+    moves. In Games, the newest game is picked, has a score in the list and "Score NN · word" in its header, and its
+    Summary, Laning, Fights and Build tabs each show their cards (with a rank gate picked). Heroes lists your heroes
+    and opens one; Settings and its Diagnostics tab work as before. In a month's first week Home shows last month's
+    recap, and its Copy as image pastes. Optional: with `discord.status` on and Discord running, your status says "In a
+    match", your hero and the time, and clears after the match. *Send:* yes or no for each page, the score of each
+    of the three games, and Copy check results after the third match.
 
 ## Before 0.3 is released
 

@@ -691,7 +691,8 @@ Release:
   overlay, then every feature in detail; the README says what the app is not.*
 
 **Gate:** a 1.1 install updates to 2.0 with its settings and history kept; three real matches fill Home, Games (all
-four tabs and the score) and Heroes; the focus progress and the score trend move after them.
+four tabs and the score) and Heroes; the focus progress and the score trend move after them. Checked on the owner's PC
+as check 28 of `docs/verification/checks-0.2.md`.
 
 ## After 1.0
 
