@@ -654,7 +654,7 @@ Pages:
   summaries that pooled the history page (phases, soul sources, fights, item timings, goals, heroes that beat you),
   now over that hero's games or all of them. *Dec 12: the same history control in a heroes mode (your heroes on the
   left in place of your games); Games now opens on its newest game and no longer carries the page-wide sections.*
-- [ ] **Settings and Diagnostics** in the shell's style: the same sections, the section list on the left, and
+- [x] **Settings and Diagnostics** in the shell's style: the same sections, the section list on the left, and
   Diagnostics with Copy check results as its last section.
 
 New in 2.0:
