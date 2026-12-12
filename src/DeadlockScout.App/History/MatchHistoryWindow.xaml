@@ -11,124 +11,14 @@
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
             <Setter Property="FontSize" Value="13"/>
         </Style>
-        <Style x:Key="MutedText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-            <Setter Property="FontSize" Value="12"/>
-        </Style>
-        <Style x:Key="Big" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Setter Property="FontSize" Value="28"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-        </Style>
 
-        <!-- A row of choices as pills (range, hero): the selected one in the accent -->
-        <Style x:Key="PillList" TargetType="ListBox">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <!-- No ScrollViewer inside, so the mouse wheel still scrolls the window over the pills -->
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBox"><ItemsPresenter/></ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="ItemsPanel">
-                <Setter.Value><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></Setter.Value>
-            </Setter>
-            <Setter Property="ItemContainerStyle">
-                <Setter.Value>
-                    <Style TargetType="ListBoxItem">
-                        <Setter Property="Cursor" Value="Hand"/>
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="ListBoxItem">
-                                    <Border x:Name="Bd" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1"
-                                            CornerRadius="12" Padding="10,3" Margin="0,0,6,6">
-                                        <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{StaticResource Fg}"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Gold}"/>
-                                        </Trigger>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource GoldSoft}"/>
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Gold}"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
-        <!-- A label and a signed percentage against the rank gate: a game's phases and its soul sources -->
-        <DataTemplate x:Key="DeltaChip" DataType="{x:Type vm:PhaseChipViewModel}">
-            <Border Background="#161C22" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10"
-                    Padding="9,2" Margin="0,0,6,4" ToolTip="{Binding Tooltip}">
-                <TextBlock FontSize="11.5">
-                    <Run Text="{Binding Label, Mode=OneWay}" Foreground="{StaticResource Muted}" FontWeight="SemiBold"/><Run Text="  "/><Run
-                         Text="{Binding Value, Mode=OneWay}" FontWeight="SemiBold"
-                         Foreground="{Binding Delta, Mode=OneWay, Converter={x:Static vm:Converters.DeltaBrush}}"/>
-                </TextBlock>
-            </Border>
-        </DataTemplate>
-        <!-- One phase or soul source over the page's games against the rank gate; the costliest is outlined in gold -->
-        <DataTemplate x:Key="DeltaCard" DataType="{x:Type vm:PhaseCardViewModel}">
-            <Border CornerRadius="8" Padding="12,8" Margin="0,0,10,0" Background="#161C22" BorderThickness="1" ToolTip="{Binding Tooltip}">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsWeakest}" Value="True">
-                                <Setter Property="BorderBrush" Value="{StaticResource Gold}"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}">
-                        <Run Text="{Binding Name, Mode=OneWay}"/><Run Text="  "/><Run Text="{Binding Span, Mode=OneWay}" FontWeight="Normal"/>
-                    </TextBlock>
-                    <TextBlock Text="{Binding DeltaText}" Style="{StaticResource Big}"
-                               Foreground="{Binding Delta, Converter={x:Static vm:Converters.DeltaBrush}}"/>
-                    <TextBlock Text="{Binding Rates}" Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding Souls}" Style="{StaticResource MutedText}"/>
-                    <TextBlock Text="{Binding Games}" Style="{StaticResource MutedText}"/>
-                </StackPanel>
-            </Border>
-        </DataTemplate>
-        <!--
-          An item as a square on its slot's colour, as on the scout sheet (orange weapon, blue spirit, green vitality), so
-          a build reads at a glance: the icon on top once it loads, its initial until then (and in screenshots: no game art)
-        -->
-        <DataTemplate x:Key="ItemSquare" DataType="{x:Type vm:ItemChipViewModel}">
-            <Border CornerRadius="3" BorderThickness="1" Background="{Binding Fill}" BorderBrush="{Binding Color}" ToolTip="{Binding Name}">
-                <Grid>
-                    <TextBlock Text="{Binding Initial}" Foreground="{Binding Color}" FontWeight="Bold" FontSize="11"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Visibility="{Binding Icon, Converter={x:Static vm:Converters.CollapsedIfNotNull}}"/>
-                    <Image Source="{Binding Icon}" Stretch="Uniform" Margin="1" RenderOptions.BitmapScalingMode="HighQuality"
-                           Visibility="{Binding Icon, Converter={x:Static vm:Converters.VisibleIfNotNull}}"/>
-                </Grid>
-            </Border>
-        </DataTemplate>
-        <!-- A hero as a square: portrait once loaded, initial until then -->
         <!-- One build suggestion: the item's square and what to change -->
         <DataTemplate x:Key="BuildRow" DataType="{x:Type vm:BuildSuggestionViewModel}">
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <ContentPresenter Content="{Binding Chip}" ContentTemplate="{StaticResource ItemSquare}" Width="20" Height="20"/>
                 <TextBlock Text="{Binding Text}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </StackPanel>
-        </DataTemplate>
-        <DataTemplate x:Key="HeroSquare" DataType="{x:Type vm:IconViewModel}">
-            <Grid>
-                <Border CornerRadius="6" BorderThickness="1" Background="{StaticResource SurfaceHover}" BorderBrush="{StaticResource Line}"
-                        Visibility="{Binding Icon, Converter={x:Static vm:Converters.CollapsedIfNotNull}}">
-                    <Viewbox Margin="6"><TextBlock Text="{Binding Initial}" Foreground="{StaticResource Muted}" FontWeight="Bold"/></Viewbox>
-                </Border>
-                <Image Source="{Binding Icon}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"
-                       Visibility="{Binding Icon, Converter={x:Static vm:Converters.VisibleIfNotNull}}"/>
-            </Grid>
         </DataTemplate>
         <DataTemplate x:Key="PlayerLine" DataType="{x:Type vm:PlayerLineViewModel}">
             <Grid Margin="0,0,0,1" ToolTip="{Binding Souls}" Background="Transparent">
