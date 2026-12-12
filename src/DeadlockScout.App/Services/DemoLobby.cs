@@ -161,6 +161,10 @@ public static class DemoLobby
         }, demo: true);
         // Home's score tile (2.0), made up: twenty games, the newer ten a little better.
         state.SetScores(new[] { 64, 71, 48, 58, 66, 55, 62, 70, 52, 59, 50, 47, 61, 44, 53, 57, 41, 49, 55, 46 }, demo: true);
+        // Last month on one card (2.0), made up: shown in the demo whatever the day, so it can be seen and copied.
+        var month = MonthlyRecaps.LastMonthStart(DateTimeOffset.Now, TimeZoneInfo.Local);
+        state.SetMonthlyRecap(new MonthlyRecap(month, 64, 35, 29, 72, 74, 56.4, 7.2, new RecapArea("Laning", 47.5, 59.1),
+            new RecapGame(4, 13, month.AddDays(23).AddHours(21), true, 81)), assets, demo: true);
         // The next-game focus (1.1), made up: laning deaths, which the demo's last match (one death before 10:00) hit.
         state.SetDemoFocus(new NextFocus(FocusArea.LaningDeaths, 1, "one laning death at most",
             "You died 1.8 times a game before 10:00 over 20 games.", 20), 1,

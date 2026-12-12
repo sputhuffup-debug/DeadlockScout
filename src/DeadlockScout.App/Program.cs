@@ -297,6 +297,8 @@ public static class Program
                 ScreenshotRenderer.RenderStacked(new[] { (FrameworkElement)main.Root }, main.Background, Path.Combine(folder, "main-window.png"), new Thickness(0)); // the sidebar and every card, full height
                 // What "Copy as image" puts on the clipboard, from the demo's last match.
                 ShareCard.Save(ShareCard.Render(host.Services.GetRequiredService<OverlayState>().LastMatch), Path.Combine(folder, "share-card.png"));
+                // And the monthly recap's (2.0), from the demo's made-up month.
+                ShareCard.Save(ShareCard.Render(host.Services.GetRequiredService<OverlayState>().Monthly), Path.Combine(folder, "monthly-recap.png"));
 
                 var backdrop = new LinearGradientBrush(System.Windows.Media.Color.FromRgb(0x33, 0x3D, 0x47), System.Windows.Media.Color.FromRgb(0x0C, 0x0F, 0x12), 90);
                 // The match history with demo games, the first opened on its timelines.

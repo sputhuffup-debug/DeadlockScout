@@ -96,6 +96,60 @@ public sealed class OverlayState
         ScoreTile.Tooltip = "The average of your newest games' scores against the rank gate on their heroes, and how the newer half did against the older half";
         HasScores = true;
     }
+    /// <summary>Last month on one card (2.0), on Home in a month's first week.</summary>
+    public MonthlyRecapViewModel Monthly { get; } = new();
+    private (MonthlyRecap? Recap, AssetCatalog Assets)? _realRecap;
+
+    /// <summary>Sets last month's recap; null hides the card. Held like <see cref="SetSession"/> while the demo shows.</summary>
+    public void SetMonthlyRecap(MonthlyRecap? recap, AssetCatalog assets, bool demo = false)
+    {
+        if (!demo)
+        {
+            _realRecap = (recap, assets);
+            if (_isDemo) return;
+        }
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        if (recap is null) { Monthly.HasData = false; return; }
+        string month = recap.MonthStart.ToString("MMMM", inv);
+        int decided = recap.Wins + recap.Losses;
+        Monthly.Caption = $"{month.ToUpperInvariant()} RECAP";
+        Monthly.Headline = $"{recap.Games} games · {recap.Wins} won, {recap.Losses} lost" + (decided > 0 ? $" ({100.0 * recap.Wins / decided:0}%)" : "");
+
+        string Subranks(int n) => $"{(n >= 0 ? "+" : "−")}{Math.Abs(n)} {(Math.Abs(n) == 1 ? "subrank" : "subranks")}";
+        Monthly.Rank.Value = Format.Rank(recap.BadgeEnd);
+        Monthly.Rank.Delta = recap.RankChange is { } rc && rc != 0 ? rc : null;
+        Monthly.Rank.Note = recap.RankChange is { } change ? $"{Subranks(change)} from {Format.Rank(recap.BadgeStart)}"
+            : recap.BadgeEnd is null ? "No ranked games" : "One ranked game";
+        Monthly.Rank.Tooltip = "Your rank in the month's first ranked game and its last";
+
+        Monthly.Score.Value = recap.AverageScore is { } avg ? $"{avg:0}" : "–";
+        Monthly.Score.Delta = recap.AverageScore is { } a ? (a - 50) / 250.0 : null;
+        Monthly.Score.Note = recap.ScoreTrend is { } t ? $"{(t >= 0 ? "+" : "−")}{Math.Abs(t):0} from the first half to the second"
+            : recap.AverageScore is null ? "No game scored against a gate" : "Too few scored games for a trend";
+        Monthly.Score.Tooltip = "Your games' average score against the rank gate on their heroes; 50 is level with the gate";
+
+        Monthly.Improved.Value = recap.Improved?.Name ?? "–";
+        Monthly.Improved.Delta = recap.Improved is null ? null : 0.1;
+        Monthly.Improved.Note = recap.Improved is { } i ? $"{i.Before:0} → {i.After:0} from the first half to the second" : $"No area rose {MonthlyRecaps.MinGain:0}+ points";
+        Monthly.Improved.Tooltip = "The part of the score that rose the most from the month's first half to its second";
+
+        Monthly.Best.Value = recap.Best is { } b ? $"{assets.HeroName(b.HeroId)} · {b.Score}" : "–";
+        Monthly.Best.Delta = recap.Best is { } bb ? (bb.Score - 50) / 250.0 : null;
+        Monthly.Best.Note = recap.Best is { } g ? $"{(g.Won ? "Won" : "Lost")} · {g.Start.ToLocalTime().ToString("MMM d", inv)}" : "";
+        Monthly.Best.Tooltip = "Your highest-scoring game of the month";
+        Monthly.BestMatchId = recap.Best?.MatchId ?? 0;
+
+        Monthly.ShareLines = new[]
+        {
+            $"{month} · {Monthly.Headline}",
+            $"Rank: {Monthly.Rank.Value}" + (recap.RankChange is { } c2 ? $" ({Subranks(c2)})" : ""),
+            recap.AverageScore is { } s ? $"Average score {s:0}" + (recap.ScoreTrend is { } t2 ? $" ({(t2 >= 0 ? "+" : "−")}{Math.Abs(t2):0} over the month)" : "") : "",
+            recap.Improved is { } im ? $"Most improved: {im.Name}, {im.Before:0} → {im.After:0}" : "",
+            recap.Best is { } bg ? $"Best game: {assets.HeroName(bg.HeroId)}, {bg.Score} ({(bg.Won ? "won" : "lost")}, {bg.Start.ToLocalTime().ToString("MMM d", inv)})" : "",
+        }.Where(l => l.Length > 0).ToList();
+        Monthly.HasData = true;
+    }
+
     /// <summary>Home's newest games (2.0), each opening in Games.</summary>
     public System.Collections.ObjectModel.ObservableCollection<RecentGameViewModel> RecentGames { get; } = new();
     private IReadOnlyList<RecentGameViewModel>? _realRecent;
@@ -326,6 +380,7 @@ public sealed class OverlayState
             if (_realWeekly is { } w) SetWeekly(w.Report, w.Assets); else Weekly.HasData = false;
             if (_realRecent is { } recent) SetRecentGames(recent); else OnUi(RecentGames.Clear);
             if (_realScores is { } scores) SetScores(scores); else HasScores = false;
+            if (_realRecap is { } rr) SetMonthlyRecap(rr.Recap, rr.Assets); else Monthly.HasData = false;
             ShowFocus(_nextFocus);
         }
         // The whole match stays in the meter (a sample every few seconds is a few thousand at most), so the live phases

@@ -87,6 +87,10 @@ What **Copy as image** puts on the clipboard, from the demo's last match:
 
 ![The share card: result, pace, lane, phases and the spending recap on a dark card](screenshots/share-card.png)
 
+In a month's first week (2.0), Home shows last month on one card: games and record, the rank from the month's first ranked game to its last, the average score and how it moved from the first half of the month to the second, the part of the score that rose the most, and the best game (a button opens it in Games). Its **Copy as image** gives your own month as a card, from the demo's made-up month:
+
+![The monthly recap card: games and record, rank change, average score and its trend, the most improved area and the best game](screenshots/monthly-recap.png)
+
 The first-run wizard on its Steam step, as a new player sees it on a PC without Steam (the screenshot runner's): the cross says what is missing and the fields take the folders by hand.
 
 ![The setup wizard on its Steam and account step](screenshots/setup.png)

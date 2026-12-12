@@ -671,8 +671,11 @@ New in 2.0:
   *Dec 12: the focus as picked (area, target and its words, when, its measure then) is kept in settings.json's
   `focus` (local only) so its target does not move as you improve; a done area is skipped for 14 days
   (`Core/History/FocusKeeper`).*
-- [ ] **Monthly recap**: your month on one card (games, record, rank change, score trend, most improved area, best
+- [x] **Monthly recap**: your month on one card (games, record, rank change, score trend, most improved area, best
   game) on Home on the first days of a month, with Copy as image like the share card.
+  *Dec 12: shown in a month's first 7 days, local time; each game scored against the gate on its hero at your
+  current rank goal; the area is the score part that rose most (3+ points) from the month's first half to its second
+  (`Core/History/MonthlyRecaps`).*
 - [ ] **Discord status** (optional, off by default): "In a match · Haze · 14:00" through the Discord app on this PC
   (its local connection, nothing sent anywhere else); Settings switch.
 
