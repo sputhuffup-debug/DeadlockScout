@@ -148,12 +148,15 @@ public sealed class OverlayState
     public static readonly TimeSpan FocusShownFor = TimeSpan.FromSeconds(60);
 
     /// <summary>Sets the next game's focus; null clears it (nothing stands out, or too few games).</summary>
-    public void SetNextFocus(NextFocus? focus)
+    public void SetNextFocus(NextFocus? focus, FocusProgress? progress = null, string? finished = null)
     {
         _nextFocus = focus;
+        _focusProgress = progress?.Text;
+        _focusFinished = finished;
         if (_isDemo) return;
         ShowFocus(focus);
     }
+    private string? _focusProgress, _focusFinished;
 
     /// <summary>A match turned out not to be a standard game (Street Brawl): no focus line, nothing to judge.</summary>
     public void CancelFocus(long matchId)
@@ -163,9 +166,11 @@ public sealed class OverlayState
     }
 
     /// <summary>The demo lobby's focus: shown in the Overview, and remembered as the demo match's so its report judges it.</summary>
-    public void SetDemoFocus(NextFocus focus, long matchId)
+    public void SetDemoFocus(NextFocus focus, long matchId, string progress = "")
     {
         _focusByMatch[matchId] = focus;
+        Focus.Progress = progress;
+        Focus.Finished = "";
         ShowFocus(focus);
     }
 
@@ -173,7 +178,9 @@ public sealed class OverlayState
     {
         Focus.Goal = focus is null ? "" : char.ToUpperInvariant(focus.Goal[0]) + focus.Goal[1..];
         Focus.Why = focus?.Why ?? "";
-        Focus.HasData = focus is not null;
+        Focus.Progress = _isDemo ? Focus.Progress : _focusProgress ?? "";
+        Focus.Finished = _isDemo ? Focus.Finished : _focusFinished ?? "";
+        Focus.HasData = focus is not null || Focus.Finished.Length > 0;
     }
 
     /// <summary>

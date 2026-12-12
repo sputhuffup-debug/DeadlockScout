@@ -249,6 +249,11 @@ public sealed class FocusViewModel : ObservableObject
     public string Goal { get => _goal; set => Set(ref _goal, value); }
     /// <summary>"You died 1.8 times a game before 10:00 over 20 games."</summary>
     public string Why { get => _why; set => Set(ref _why, value); }
+    private string _progress = "", _finished = "";
+    /// <summary>"Laning deaths a game: 1.8 → 1.1 over 6 games · hit 4 of 6" (2.0).</summary>
+    public string Progress { get => _progress; set => Set(ref _progress, value); }
+    /// <summary>"Done: one laning death at most. …" when the last focus was just done (2.0).</summary>
+    public string Finished { get => _finished; set => Set(ref _finished, value); }
     public bool HasData { get => _hasData; set => Set(ref _hasData, value); }
 }
 
