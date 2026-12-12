@@ -2,8 +2,11 @@
 
 A self-improvement overlay for [Deadlock](https://store.steampowered.com/app/1422450/). It notices your match the
 moment the lobby forms, tells you who you are playing with and against, and shows how fast you are earning souls
-against players of your rank on your hero, in a click-through window over the game. After the match it shows where
-the souls went.
+against players of your rank on your hero, in a click-through window over the game. After the match it scores the
+game against your rank, shows where the souls went, and gives you one thing to work on next.
+
+A standalone app: no ads, no Overwolf, nothing injected into the game, and a calm overlay that speaks only when it has
+something worth saying.
 
 ![The overlay's panels at 1080p with a demo lobby](docs/screenshots/overlay.png)
 
@@ -18,13 +21,16 @@ the souls went.
   their ultimate, and the item they usually buy next.
 - **Laning timers and objectives**: the jungle's first spawns with a "push now" nudge, the mid boss's return and the
   urn as countdowns, and optional sound cues.
-- **Match history**: every game with its soul timeline against your rank's, items and their timings, where your souls
-  came from, your deaths and what you were carrying, trends over 20 to 100 games, goals you set yourself, and a weekly
-  summary. A game you just played shows straight away, even before it is on record.
+- **Home**: today, your rank and its forecast, your game score's trend, the next game focus with its progress, the
+  last match and your newest games; a monthly recap in a month's first week.
+- **Games**: every game with a score from 0 to 100 against your rank on that hero, and four tabs: the summary with
+  what to change and the soul timeline, your lane to 10:00, your fights and deaths, and your build against the rank's.
+  A game you just played shows straight away, even before it is on record.
+- **Heroes**: each hero's record, pace, lanes, builds, trends and goals, and your hero pool against the meta.
 
 Everything else, in detail and with every screenshot: [docs/features.md](docs/features.md).
 
-![The match history window with demo games and an opened soul timeline](docs/screenshots/match-history.png)
+![The Games page with demo games: the list on the left, the first game open on its Summary tab](docs/screenshots/match-history.png)
 
 ## Is it safe?
 

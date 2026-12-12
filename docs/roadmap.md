@@ -685,8 +685,10 @@ New in 2.0:
 
 Release:
 
-- [ ] **2.0 screenshots and docs**: every page's shot from the demo data, `docs/features.md` rewritten by page, and the
+- [x] **2.0 screenshots and docs**: every page's shot from the demo data, `docs/features.md` rewritten by page, and the
   README's first lines saying what sets it apart: standalone, no ads, no Overwolf, nothing injected, a calm overlay.
+  *Dec 12: features.md opens with Home, Games (a shot per tab), Heroes, Settings and Diagnostics, first run and the
+  overlay, then every feature in detail; the README says what the app is not.*
 
 **Gate:** a 1.1 install updates to 2.0 with its settings and history kept; three real matches fill Home, Games (all
 four tabs and the score) and Heroes; the focus progress and the score trend move after them.
