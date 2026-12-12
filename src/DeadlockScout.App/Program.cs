@@ -320,14 +320,16 @@ public static class Program
                 var historyHost = ShotHost(history, 1140, 880);
                 historyHost.Show();
                 history.ShowPage(GamesPage.DemoPage(DateTimeOffset.Now));
+                history.PickFirstGame(); // Games (2.0): the list on the left, the first game open on the right
                 history.PickMoment(new TimeSpan(0, 18, 30)); // the line and every player's net worth at 18:30
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                ScreenshotRenderer.RenderStacked(new[] { history.HeaderPart, history.ReminderPart, history.BodyPart }, history.Background, Path.Combine(folder, "match-history.png"),
+                ScreenshotRenderer.RenderStacked(new[] { history.HeaderPart, history.ReminderPart, history.SplitPart }, history.Background, Path.Combine(folder, "match-history.png"),
                     new Thickness(24, 18, 16, 12));
                 // The hero page: the same history with Haze picked, its card on top and every section of its games.
+                history.ShowSummary(); // the hero page is the page's sections, no game picked
                 history.OpenHeroPage(13);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                ScreenshotRenderer.RenderStacked(new[] { history.HeaderPart, history.BodyPart }, history.Background, Path.Combine(folder, "hero-page.png"),
+                ScreenshotRenderer.RenderStacked(new[] { history.HeaderPart, history.SplitPart }, history.Background, Path.Combine(folder, "hero-page.png"),
                     new Thickness(24, 18, 16, 12));
                 historyHost.Close();
 

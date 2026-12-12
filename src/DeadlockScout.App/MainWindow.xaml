@@ -180,13 +180,13 @@
         <ScrollViewer x:Name="BodyScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
             <StackPanel x:Name="Body">
                 <!-- Home (2.0): four tiles, then the focus beside the last match, then the newest games -->
-                <UniformGrid Rows="1" Margin="0,0,0,12">
+                <UniformGrid Rows="1" Margin="0,0,-12,12">
                     <ContentPresenter Content="{Binding TodayTile}" ContentTemplate="{StaticResource TileTemplate}"/>
                     <ContentPresenter Content="{Binding RankTile}" ContentTemplate="{StaticResource TileTemplate}"/>
                     <ContentPresenter Content="{Binding PaceTile}" ContentTemplate="{StaticResource TileTemplate}"/>
                     <ContentPresenter Content="{Binding WeekTile}" ContentTemplate="{StaticResource TileTemplate}"/>
                 </UniformGrid>
-                <Grid Margin="0,0,12,0">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2*"/>
                         <ColumnDefinition Width="3*"/>
