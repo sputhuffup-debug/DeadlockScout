@@ -666,8 +666,11 @@ New in 2.0:
   `Core/History/GameScore`: each part is 50 level with the gate and moves 2.5 points per 1% (100 at 20% ahead); weights
   laning 20%, mid 15%, late 10%, trooper kills 10%, damage 15%, objective damage 10%, spending 10%, item timing 10%,
   scaled over the parts a game can say. Home's tile takes the pace tile's place once there are scores.*
-- [ ] **Focus progress**: the focus's measure before it was set and since ("laning deaths: 1.8 → 1.1 a game over 6
+- [x] **Focus progress**: the focus's measure before it was set and since ("laning deaths: 1.8 → 1.1 a game over 6
   games"), on Home and the focus card; a focus hit four games in five is marked done and the next one offered.
+  *Dec 12: the focus as picked (area, target and its words, when, its measure then) is kept in settings.json's
+  `focus` (local only) so its target does not move as you improve; a done area is skipped for 14 days
+  (`Core/History/FocusKeeper`).*
 - [ ] **Monthly recap**: your month on one card (games, record, rank change, score trend, most improved area, best
   game) on Home on the first days of a month, with Copy as image like the share card.
 - [ ] **Discord status** (optional, off by default): "In a match · Haze · 14:00" through the Discord app on this PC

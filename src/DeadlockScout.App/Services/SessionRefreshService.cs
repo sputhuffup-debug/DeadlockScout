@@ -131,7 +131,7 @@ public sealed class SessionRefreshService : BackgroundService
         int tier = RankGoal.Resolve(_settings.CurrentValue.Goal, page.Rank.Current);
         var bracket = RankGoal.Bracket(tier);
         var curves = _benchmark?.Providers.FirstOrDefault(p => p.Name == AnalyticsBucketBenchmark.ProviderName) ?? (IPaceBenchmark?)_benchmark;
-        var inputs = new List<FocusGame>();
+        var inputs = new List<(FocusGame Game, TimeSpan Duration, DateTimeOffset Start)>();
         var scores = new List<int>();
         var perHero = new Dictionary<int, (PaceCurve? Gate, FightRates? Fight, LaneRates? At10)>();
         foreach (var g in games)
@@ -152,13 +152,16 @@ public sealed class SessionRefreshService : BackgroundService
                 catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { _log.LogDebug(ex, "No rank rates for hero {Hero}", g.Entry.HeroId); }
                 perHero[g.Entry.HeroId] = r = (gate, fight, at10);
             }
-            inputs.Add(NextFocusPicker.Of(g.Detail, g.Entry.Duration, _assets.ItemCost, r.Gate, r.Fight, r.At10));
+            inputs.Add((NextFocusPicker.Of(g.Detail, g.Entry.Duration, _assets.ItemCost, r.Gate, r.Fight, r.At10), g.Entry.Duration, g.Entry.StartTime));
             if (GameScore.Of(g.Detail, g.Entry.Duration, r.Gate, _assets.ItemCost, r.Fight, r.At10) is { } score) scores.Add(score.Score);
         }
         _state.SetScores(scores); // Home's score tile (2.0), newest first
-        var focus = NextFocusPicker.Pick(inputs, RankGoal.Name(tier));
-        _state.SetNextFocus(focus);
-        _log.LogInformation("Next-game focus: {Focus}", focus?.Goal ?? "none (nothing stands out)");
+        // The focus stays until it is done, so its progress has a start (2.0); a new one is saved with when it began.
+        var decision = FocusKeeper.Decide(_settings.CurrentValue.Focus, inputs, RankGoal.Name(tier), _clock.UtcNow);
+        if (_settings is DeadlockScout.App.Services.JsonSettingsMonitor monitor && monitor.CurrentValue.Focus != decision.Settings)
+            monitor.Save(monitor.CurrentValue.WithFocus(decision.Settings));
+        _state.SetNextFocus(decision.Focus, decision.Progress, decision.Finished);
+        _log.LogInformation("Next-game focus: {Focus} ({Progress})", decision.Focus?.Goal ?? "none (nothing stands out)", decision.Progress?.Text ?? "-");
     }
 
     /// <summary>Two weeks of games, capped so a very busy fortnight still costs one bulk call.</summary>

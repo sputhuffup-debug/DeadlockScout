@@ -40,6 +40,8 @@ public sealed record ScoutSettings
     public UpdateSettings Updates { get; init; } = new();
     public SecuritySettings Security { get; init; } = new();
     public CoachingSettings Coaching { get; init; } = new();
+    /// <summary>The next-game focus as picked (2.0): kept until it is done, so its progress has a start. Local only.</summary>
+    public FocusSettings Focus { get; init; } = new();
     /// <summary>Your own note per enemy hero, by hero id (<see cref="Settings.MatchupNotes"/>); shown on the lane card. Local only.</summary>
     public Dictionary<int, string> MatchupNotes { get; init; } = new();
     /// <summary>Your own item order per hero, by hero id (<see cref="Builds.BuildPlans"/>, 0.7); checked against your games. Local only.</summary>
@@ -72,6 +74,7 @@ public sealed record ScoutSettings
 
     /// <summary>A copy with only the targets changed; used by the match history's goals card.</summary>
     public ScoutSettings WithTargets(TargetSettings targets) => Targets == targets ? this : this with { Targets = targets };
+    public ScoutSettings WithFocus(FocusSettings focus) => Focus == focus ? this : this with { Focus = focus };
 
     /// <summary>A copy with one hero's matchup note set (empty removes it); used by the match history's notes card.</summary>
     public ScoutSettings WithMatchupNote(int heroId, string? text)
@@ -519,6 +522,26 @@ public sealed record SecuritySettings
 }
 
 /// <summary>The coaching lines shown during a match.</summary>
+/// <summary>
+/// The next-game focus the app picked (2.0): its area (a <c>FocusArea</c> name), when, and its measure then, so "since you
+/// set it" has a start; and the areas done lately, skipped by the next picks for <see cref="DoneDays"/>.
+/// </summary>
+public sealed record FocusSettings
+{
+    public string? Area { get; init; }
+    /// <summary>The target and its words as set ("one laning death at most"): kept, so improving does not move the bar.</summary>
+    public int Target { get; init; }
+    public string? Goal { get; init; }
+    public DateTimeOffset? Since { get; init; }
+    public double? Before { get; init; }
+    public Dictionary<string, DateTimeOffset> Done { get; init; } = new();
+    public const int DoneDays = 14;
+
+    public bool Equals(FocusSettings? other) => other is not null && Area == other.Area && Target == other.Target && Goal == other.Goal && Since == other.Since
+        && Before == other.Before && Done.Count == other.Done.Count && Done.All(kv => other.Done.TryGetValue(kv.Key, out var v) && v == kv.Value);
+    public override int GetHashCode() => HashCode.Combine(Area, Since, Before, Done.Count);
+}
+
 public sealed record CoachingSettings
 {
     /// <summary>The pace strip says "3.4k unspent: spend before you fight" from this many unspent souls; 0 turns it off.</summary>

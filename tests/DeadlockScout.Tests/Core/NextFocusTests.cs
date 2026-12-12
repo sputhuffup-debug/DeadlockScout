@@ -1,6 +1,7 @@
 using DeadlockScout.Core.Benchmarks;
 using DeadlockScout.Core.History;
 using DeadlockScout.Core.Models;
+using DeadlockScout.Core.Settings;
 
 namespace DeadlockScout.Tests.Core;
 
@@ -91,5 +92,44 @@ public class NextFocusTests
         Assert.Equal((38, 41.0), (g.TrooperKills, g.GateTrooperKills));
         // Without a detail, every figure of the game is unknown.
         Assert.Equal(G(), NextFocusPicker.Of(null, TimeSpan.FromMinutes(30), _ => 0));
+    }
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 12, 20, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Twenty games, newest first, an hour apart; <paramref name="deaths"/> gives each one's laning deaths.</summary>
+    private static List<(FocusGame, TimeSpan, DateTimeOffset)> Played(Func<int, int> deaths)
+        => Enumerable.Range(0, 20).Select(i => (G(laningDeaths: deaths(i)), TimeSpan.FromMinutes(30), Now.AddHours(-1 - i))).ToList();
+
+    [Fact]
+    public void A_new_focus_is_kept_with_when_and_where_it_started()
+    {
+        var d = FocusKeeper.Decide(new FocusSettings(), Played(_ => 2), "Oracle", Now);
+        Assert.Equal(FocusArea.LaningDeaths, d.Focus!.Area);
+        Assert.Equal(("LaningDeaths", (DateTimeOffset?)Now, (double?)2.0), (d.Settings.Area, d.Settings.Since, d.Settings.Before));
+        Assert.Equal("No game since you set it yet.", d.Progress!.Text);
+        Assert.Null(d.Finished);
+    }
+
+    [Fact]
+    public void The_focus_stays_until_four_of_the_last_five_hit_it_then_the_next_is_picked()
+    {
+        var since = Now.AddHours(-5.5); // the five newest games came after it
+        var stored = new FocusSettings { Area = "LaningDeaths", Target = 1, Goal = "one laning death at most", Since = since, Before = 2.0 };
+        // Three of five hit (at most one laning death): kept, with its progress.
+        var kept = FocusKeeper.Decide(stored, Played(i => i < 5 ? (i < 3 ? 1 : 2) : 2), "Oracle", Now);
+        Assert.Equal(FocusArea.LaningDeaths, kept.Focus!.Area);
+        Assert.False(kept.Progress!.Done);
+        Assert.Equal("Laning deaths a game: 2.0 → 1.4 over 5 games · hit 3 of 5", kept.Progress.Text);
+        Assert.Equal(since, kept.Settings.Since);
+
+        // Four of five: done, skipped from now on, and with nothing else past its line there is no new focus.
+        var done = FocusKeeper.Decide(stored, Played(i => i < 5 ? (i < 4 ? 1 : 2) : 2), "Oracle", Now);
+        Assert.StartsWith("Done: one laning death at most.", done.Finished);
+        Assert.True(done.Settings.Done.ContainsKey("LaningDeaths"));
+        Assert.Null(done.Settings.Area);
+
+        // Two weeks on, the area can come back.
+        var later = FocusKeeper.Decide(done.Settings, Played(_ => 2), "Oracle", Now.AddDays(FocusSettings.DoneDays + 1));
+        Assert.Equal(FocusArea.LaningDeaths, later.Focus!.Area);
     }
 }

@@ -177,6 +177,11 @@
                             <TextBlock Text="NEXT GAME FOCUS" Style="{StaticResource Caption}"/>
                             <TextBlock Text="{Binding Focus.Goal}" Style="{StaticResource CardTitle}" Foreground="{StaticResource Gold}"/>
                             <TextBlock Text="{Binding Focus.Why}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            <!-- How it has gone since it was set (2.0), and a focus just done -->
+                            <TextBlock Text="{Binding Focus.Progress}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Visibility="{Binding Focus.Progress, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
+                            <TextBlock Text="{Binding Focus.Finished}" Foreground="{StaticResource Good}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Visibility="{Binding Focus.Finished, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
                         </StackPanel>
                     </Border>
                     <!-- Last match, with a green or red edge for the result; the whole width when there is no focus -->

@@ -163,7 +163,8 @@ public static class DemoLobby
         state.SetScores(new[] { 64, 71, 48, 58, 66, 55, 62, 70, 52, 59, 50, 47, 61, 44, 53, 57, 41, 49, 55, 46 }, demo: true);
         // The next-game focus (1.1), made up: laning deaths, which the demo's last match (one death before 10:00) hit.
         state.SetDemoFocus(new NextFocus(FocusArea.LaningDeaths, 1, "one laning death at most",
-            "You died 1.8 times a game before 10:00 over 20 games.", 20), 1);
+            "You died 1.8 times a game before 10:00 over 20 games.", 20), 1,
+            "Laning deaths a game: 1.8 → 1.2 over 5 games · hit 3 of 5");
         // The previous match's report, as it appears once the API has processed a match.
         state.SetLastMatch(new PostMatchReport(1, 13, true, DateTimeOffset.Now.AddMinutes(-52), new TimeSpan(0, 34, 12), 8, 3, 11, 31240, 2, 6,
             new[]
