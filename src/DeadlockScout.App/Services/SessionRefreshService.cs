@@ -132,6 +132,7 @@ public sealed class SessionRefreshService : BackgroundService
         var bracket = RankGoal.Bracket(tier);
         var curves = _benchmark?.Providers.FirstOrDefault(p => p.Name == AnalyticsBucketBenchmark.ProviderName) ?? (IPaceBenchmark?)_benchmark;
         var inputs = new List<FocusGame>();
+        var scores = new List<int>();
         var perHero = new Dictionary<int, (PaceCurve? Gate, FightRates? Fight, LaneRates? At10)>();
         foreach (var g in games)
         {
@@ -152,7 +153,9 @@ public sealed class SessionRefreshService : BackgroundService
                 perHero[g.Entry.HeroId] = r = (gate, fight, at10);
             }
             inputs.Add(NextFocusPicker.Of(g.Detail, g.Entry.Duration, _assets.ItemCost, r.Gate, r.Fight, r.At10));
+            if (GameScore.Of(g.Detail, g.Entry.Duration, r.Gate, _assets.ItemCost, r.Fight, r.At10) is { } score) scores.Add(score.Score);
         }
+        _state.SetScores(scores); // Home's score tile (2.0), newest first
         var focus = NextFocusPicker.Pick(inputs, RankGoal.Name(tier));
         _state.SetNextFocus(focus);
         _log.LogInformation("Next-game focus: {Focus}", focus?.Goal ?? "none (nothing stands out)");

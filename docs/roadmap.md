@@ -659,10 +659,13 @@ Pages:
 
 New in 2.0:
 
-- [ ] **A score for every game**: 0–100 against your rank gate on that hero, from what the app already measures
+- [x] **A score for every game**: 0–100 against your rank gate on that hero, from what the app already measures
   (laning, mid and late pace, the lane at 10:00, fights, deaths and souls unspent at them, build timing), each part's
   weight shown; in the game's header, as a colour in the games list, broken down on Summary, and its 20-game trend on
-  Home. Derived when shown, never stored; a game without a gate gets no score rather than a guess.
+  Home. Derived when shown, never stored; a game without a gate gets no score rather than a guess. *Dec 12:
+  `Core/History/GameScore`: each part is 50 level with the gate and moves 2.5 points per 1% (100 at 20% ahead); weights
+  laning 20%, mid 15%, late 10%, trooper kills 10%, damage 15%, objective damage 10%, spending 10%, item timing 10%,
+  scaled over the parts a game can say. Home's tile takes the pace tile's place once there are scores.*
 - [ ] **Focus progress**: the focus's measure before it was set and since ("laning deaths: 1.8 → 1.1 a game over 6
   games"), on Home and the focus card; a focus hit four games in five is marked done and the next one offered.
 - [ ] **Monthly recap**: your month on one card (games, record, rank change, score trend, most improved area, best

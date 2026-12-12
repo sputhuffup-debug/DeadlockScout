@@ -159,6 +159,8 @@ public static class DemoLobby
             new RecentGameViewModel(3, "Infernus", "Lost", -1, "4 / 6 / 10", "21.8k souls · 661/min", "3 h ago"),
             new RecentGameViewModel(4, "Haze", "Won", 1, "9 / 1 / 6", "27.3k souls · 1011/min", "yesterday"),
         }, demo: true);
+        // Home's score tile (2.0), made up: twenty games, the newer ten a little better.
+        state.SetScores(new[] { 64, 71, 48, 58, 66, 55, 62, 70, 52, 59, 50, 47, 61, 44, 53, 57, 41, 49, 55, 46 }, demo: true);
         // The next-game focus (1.1), made up: laning deaths, which the demo's last match (one death before 10:00) hit.
         state.SetDemoFocus(new NextFocus(FocusArea.LaningDeaths, 1, "one laning death at most",
             "You died 1.8 times a game before 10:00 over 20 games.", 20), 1);

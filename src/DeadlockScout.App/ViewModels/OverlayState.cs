@@ -73,6 +73,29 @@ public sealed class OverlayState
     public TileViewModel RankTile { get; } = new("Rank");
     public TileViewModel PaceTile { get; } = new("Pace vs the gate");
     public TileViewModel WeekTile { get; } = new("Last week");
+    /// <summary>Home's score tile (2.0): your games' average score against the gate and its trend; in the pace tile's place once there are scores.</summary>
+    public TileViewModel ScoreTile { get; } = new("Game score");
+    private bool _hasScores;
+    public bool HasScores { get => _hasScores; private set { if (_hasScores == value) return; _hasScores = value; ScoresChanged?.Invoke(); } }
+    /// <summary>Raised when the score tile takes or gives back the pace tile's place.</summary>
+    public event Action? ScoresChanged;
+    private IReadOnlyList<int>? _realScores;
+
+    /// <summary>Your newest games' scores (newest first) for Home's tile; held like <see cref="SetSession"/> while the demo shows.</summary>
+    public void SetScores(IReadOnlyList<int> newestFirst, bool demo = false)
+    {
+        if (!demo)
+        {
+            _realScores = newestFirst;
+            if (_isDemo) return;
+        }
+        if (GameScore.Trend(newestFirst) is not { } t) { HasScores = false; return; }
+        ScoreTile.Value = $"{t.Average:0}";
+        ScoreTile.Delta = (t.Average - 50) / 250.0;
+        ScoreTile.Note = (t.Trend is { } d ? $"{(d >= 0 ? "+" : "−")}{Math.Abs(d):0} on the games before · " : "") + $"{newestFirst.Count} {(newestFirst.Count == 1 ? "game" : "games")}, 50 is level with the gate";
+        ScoreTile.Tooltip = "The average of your newest games' scores against the rank gate on their heroes, and how the newer half did against the older half";
+        HasScores = true;
+    }
     /// <summary>Home's newest games (2.0), each opening in Games.</summary>
     public System.Collections.ObjectModel.ObservableCollection<RecentGameViewModel> RecentGames { get; } = new();
     private IReadOnlyList<RecentGameViewModel>? _realRecent;
@@ -295,6 +318,7 @@ public sealed class OverlayState
             if (_realLastMatch is { } m) SetLastMatch(m.Report, m.Assets); else LastMatch.HasData = false;
             if (_realWeekly is { } w) SetWeekly(w.Report, w.Assets); else Weekly.HasData = false;
             if (_realRecent is { } recent) SetRecentGames(recent); else OnUi(RecentGames.Clear);
+            if (_realScores is { } scores) SetScores(scores); else HasScores = false;
             ShowFocus(_nextFocus);
         }
         // The whole match stays in the meter (a sample every few seconds is a few thousand at most), so the live phases

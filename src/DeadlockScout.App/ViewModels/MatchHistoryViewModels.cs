@@ -1066,10 +1066,11 @@ public sealed class GameCardViewModel : ObservableObject
         foreach (var p in Purchases)
             p.SetTiming(TimingResults.FirstOrDefault(r => r.ItemId == p.Item.ItemId && r.You == p.Item.BoughtAt), rank);
         var gap = ItemTimings.AverageGap(TimingResults);
-        ItemTimingGap = gap?.TotalSeconds;
+        ItemTimingGap = rank.Length == 0 ? null : gap?.TotalSeconds;
         ItemTimingText = gap is not { } g ? "" : Math.Abs(g.TotalSeconds) <= ItemTimings.OnTime.TotalSeconds
             ? $"Items against {rank}: on time on average over {TimingResults.Count} items"
             : $"Items against {rank}: {Format.Clock(g.Duration())} {(g > TimeSpan.Zero ? "later" : "earlier")} on average over {TimingResults.Count} items";
+        RefreshScore();
     }
 
     /// <summary>
@@ -1243,6 +1244,8 @@ public sealed class GameCardViewModel : ObservableObject
     {
         At10Chips.Clear();
         At10Result = rank.Length == 0 || Duration < Core.History.Targets.LaningEnd ? null : LaneAt10.Of(Detail?.At10, rates);
+        _scoreAt10 = rank.Length == 0 ? null : rates;
+        RefreshScore();
         if (At10Result is not { } r) return;
         At10Chips.Add(PhaseChipViewModel.Count("TROOPERS BY 10:00", r.TrooperKills, r.RankTrooperKills, r.TrooperDelta,
             $"Troopers you killed by 10:00 (the match record's creep kills, which count fewer than its last hits): {r.TrooperKills:0}, {rank} {r.RankTrooperKills:0}"));
@@ -1259,6 +1262,8 @@ public sealed class GameCardViewModel : ObservableObject
     {
         FightChips.Clear();
         FightResults = rank.Length == 0 ? Array.Empty<FightResult>() : FightStatsMath.Of(Detail?.Fight, Duration, rates);
+        _scoreFight = rank.Length == 0 ? null : rates;
+        RefreshScore();
         foreach (var r in FightResults) FightChips.Add(PhaseChipViewModel.Fight(r, rank));
         FightTiles.Clear();
         foreach (var r in FightResults)
@@ -1295,6 +1300,7 @@ public sealed class GameCardViewModel : ObservableObject
     /// <summary>Shows <paramref name="curve"/> (the average of <paramref name="rank"/> on this hero) as the gate; null clears it.</summary>
     public void SetGoal(PaceCurve? curve, string rank)
     {
+        _scoreGate = rank.Length == 0 ? null : curve;
         SetDeaths(curve, rank);
         PhaseChips.Clear();
         PhaseResults = curve is null || rank.Length == 0 ? Array.Empty<PhaseResult>() : Phases.Of(Souls, Duration, curve);
@@ -1306,6 +1312,7 @@ public sealed class GameCardViewModel : ObservableObject
             ExpectedLabel = "";
             GoalText = rank.Length > 0 ? $"No {rank} average for {_hero.Name} yet." : "";
             GoalDelta = null;
+            RefreshScore();
             return;
         }
         Expected = RankGoal.Line(curve, Duration);
@@ -1315,6 +1322,32 @@ public sealed class GameCardViewModel : ObservableObject
         GoalDelta = end > 0 ? (double)_netWorth / end - 1 : null;
         GoalText = $"{rank} gate on {_hero.Name}: {Format.Count(end)} by {DurationText} ({spm:0}/min) · you {SoulsShort}" +
                    (GoalDelta is { } d ? $", {Format.Signed(d)}" : "");
+        RefreshScore();
+    }
+
+    // ---- 2.0: the game's score against the rank gate ----
+
+    private PaceCurve? _scoreGate;
+    private FightRates? _scoreFight;
+    private LaneRates? _scoreAt10;
+    private GameScoreResult? _score;
+    /// <summary>This game's 0–100 against the rank gate on its hero; null without a gate.</summary>
+    public GameScoreResult? Score { get => _score; private set { Set(ref _score, value); Raise(nameof(ScoreText)); Raise(nameof(ScoreDelta)); Raise(nameof(ScoreLine)); } }
+    /// <summary>"64", or empty without a score.</summary>
+    public string ScoreText => _score is { } s ? s.Score.ToString() : "";
+    /// <summary>The score as a delta for the shared colours: 12.5 points from 50 is the ±5% where they turn.</summary>
+    public double? ScoreDelta => _score is { } s ? (s.Score - 50) / 250.0 : null;
+    /// <summary>"Score 64 · strong against Oracle".</summary>
+    public string ScoreLine => _score is { } s ? $"Score {s.Score} · {s.Word}" : "";
+    /// <summary>Each part of the score as a chip on Summary: its own 0–100, its weight in the tooltip.</summary>
+    public ObservableCollection<PhaseChipViewModel> ScoreChips { get; } = new();
+
+    private void RefreshScore()
+    {
+        Score = GameScore.Of(Detail, Duration, _scoreGate, _cost, _scoreFight, _scoreAt10, ItemTimingGap);
+        ScoreChips.Clear();
+        foreach (var p in _score?.Parts ?? Array.Empty<ScorePart>())
+            ScoreChips.Add(PhaseChipViewModel.ScorePart(p));
     }
     public string SpmText { get; }
     public string LastHitsText { get; }
@@ -1477,6 +1510,11 @@ public sealed class PhaseChipViewModel
         SoulSourceStats.Name(r.Source).ToUpperInvariant(), r.Delta,
         $"{SoulSourceStats.Name(r.Source)} ({SoulSourceStats.Holds(r.Source)}): you {r.Spm:0}/min, {rank} {r.ExpectedSpm:0}/min · " +
         $"{Format.SignedCount((int)Math.Round(r.Gained - r.Expected))} souls");
+
+    /// <summary>A part of a game's score: "LANING 72", coloured by how far from 50, its weight and measure in the tooltip.</summary>
+    public static PhaseChipViewModel ScorePart(ScorePart p) => new(
+        p.Name.ToUpperInvariant(), p.Score.ToString(), (p.Score - 50) / 250.0,
+        $"{p.Name}: {p.Score} of 100 ({p.Detail}), {p.Weight * 100:0}% of the score");
 
     /// <summary>A count against the rank's: "38 · −7%".</summary>
     public static PhaseChipViewModel Count(string label, double mine, double rank, double? delta, string tooltip)
