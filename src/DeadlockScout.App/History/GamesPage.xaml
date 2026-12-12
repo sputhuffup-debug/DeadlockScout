@@ -148,8 +148,8 @@
                                 </Style>
                             </StackPanel.Style>
                             <!-- The rank gate picker; clicks on it never open or close the card -->
-                            <Grid MouseLeftButtonUp="KeepCard" Background="Transparent" Cursor="Arrow">
-                                <TextBlock Text="SOUL TIMELINE" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                            <Grid>
+                                <TextBlock Text="AGAINST THE RANK GATE" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                     <TextBlock Text="Rank gate" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <ComboBox Width="130" FontSize="12"
@@ -196,6 +196,12 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </StackPanel>
+                                <!-- Where this game's souls came from, and each source against the gate's rank -->
+                                <TextBlock Text="{Binding SourcesText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Visibility="{Binding SourcesText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
+                                <ItemsControl ItemsSource="{Binding SourceChips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,4,0,0">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                </ItemsControl>
                                 <c:SoulTimeline Souls="{Binding Souls}" Markers="{Binding Markers}" Duration="{Binding Duration}" Height="210" Margin="0,2,0,4"
                                                 Expected="{Binding Expected}" ExpectedLabel="{Binding ExpectedLabel}" PickedTime="{Binding PickedTime, Mode=TwoWay}" Moment="{Binding Moment}"/>
                                 <!-- Both teams' souls through the match (0.7): the gap, green when your team leads; a click picks the moment above -->
@@ -207,7 +213,7 @@
                                 </StackPanel>
                                 <!-- This game against another of yours (0.8): your best on the hero by default; the picker never opens or closes the card -->
                                 <StackPanel Margin="0,0,0,8" Visibility="{Binding HasCompare, Converter={x:Static vm:Converters.VisibleIfTrue}}">
-                                    <Grid MouseLeftButtonUp="KeepCard" Background="Transparent" Cursor="Arrow">
+                                    <Grid>
                                         <TextBlock Text="COMPARE" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                             <TextBlock Text="With" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -244,24 +250,23 @@
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 </ItemsControl>
                             </StackPanel>
-                            <!-- More (until 2.0 splits it into Fights and Build): souls by source, fights, deaths, purchases, build, ability order, counter items -->
-                            <StackPanel Visibility="{Binding OnMore, Converter={x:Static vm:Converters.VisibleIfTrue}}">
-                                <!-- Where this game's souls came from, and each source against the gate's rank -->
-                                <TextBlock Text="{Binding SourcesText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
-                                           Visibility="{Binding SourcesText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
-                                <ItemsControl ItemsSource="{Binding SourceChips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,4,0,0">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <!-- Fights: damage, objective damage, damage taken and accuracy against the gate; each death with the souls carried unspent -->
+                            <StackPanel Visibility="{Binding OnFights, Converter={x:Static vm:Converters.VisibleIfTrue}}">
+                                <!-- The four fight numbers against the gate's rank as tiles (2.0) -->
+                                <ItemsControl ItemsSource="{Binding FightTiles}" ItemTemplate="{StaticResource TileTemplate}" Margin="0,4,-12,10" Focusable="False">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 </ItemsControl>
-                                <!-- Damage, objective damage, damage taken and accuracy against the gate's rank (1.1) -->
-                                <ItemsControl ItemsSource="{Binding FightChips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,4,0,0">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
+                                <TextBlock Text="Pick a rank gate above for your fight numbers against it." Style="{StaticResource EmptyState}"
+                                           Visibility="{Binding FightTiles.Count, Converter={x:Static vm:Converters.CollapsedIfPositive}}"/>
                                 <!-- Each death: when, and the souls carried unspent (red at 3k+); the gate's gain meanwhile in the line -->
                                 <TextBlock Text="{Binding DeathsText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
                                            Visibility="{Binding DeathsText, Converter={x:Static vm:Converters.VisibleIfNotEmpty}}"/>
                                 <ItemsControl ItemsSource="{Binding DeathChips}" ItemTemplate="{StaticResource DeltaChip}" Margin="0,4,0,0">
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 </ItemsControl>
+                            </StackPanel>
+                            <!-- Build: the purchases against the gate, the plan check, what to change in the build, the ability order, counter items -->
+                            <StackPanel Visibility="{Binding OnBuild, Converter={x:Static vm:Converters.VisibleIfTrue}}">
                                 <TextBlock Text="ITEM PURCHASES" Style="{StaticResource Caption}"/>
                                 <!-- How this game kept to your plan for the hero (0.7), and making this build the plan -->
                                 <StackPanel Orientation="Horizontal" Margin="0,2,0,2" Visibility="{Binding CanUsePlan, Converter={x:Static vm:Converters.VisibleIfTrue}}">

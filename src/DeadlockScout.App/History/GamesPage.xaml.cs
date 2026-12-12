@@ -653,7 +653,6 @@ public partial class GamesPage : System.Windows.Controls.UserControl
     private static readonly TimeSpan GoalTimeout = TimeSpan.FromSeconds(90);
 
     /// <summary>Clicks on the rank picker stay there instead of opening or closing the card around it.</summary>
-    private void KeepCard(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
 
     /// <summary>

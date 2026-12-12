@@ -1077,18 +1077,22 @@ public sealed class GameCardViewModel : ObservableObject
     public void SetLaneNotes(IReadOnlyDictionary<int, string> notes, AssetCatalog assets)
         => LaneNote = string.Join("\n", _laneOpponents.Where(notes.ContainsKey).Select(h => $"Your note on {assets.HeroName(h)}: {notes[h]}"));
 
-    public static readonly IReadOnlyList<TabOption> TabList = new[] { new TabOption("Summary"), new TabOption("Laning"), new TabOption("More") };
+    public static readonly IReadOnlyList<TabOption> TabList = new[] { new TabOption("Summary"), new TabOption("Laning"), new TabOption("Fights"), new TabOption("Build") };
     public IReadOnlyList<TabOption> Tabs => TabList;
     private int _tab;
-    /// <summary>The tab on screen: 0 Summary, 1 Laning, 2 More.</summary>
+    /// <summary>The tab on screen: 0 Summary, 1 Laning, 2 Fights, 3 Build.</summary>
     public int Tab
     {
         get => _tab;
-        set { if (value < 0) return; Set(ref _tab, value); Raise(nameof(OnSummary)); Raise(nameof(OnLaning)); Raise(nameof(OnMore)); }
+        set { if (value < 0) return; Set(ref _tab, value); Raise(nameof(OnSummary)); Raise(nameof(OnLaning)); Raise(nameof(OnFights)); Raise(nameof(OnBuild)); }
     }
     public bool OnSummary => _tab == 0;
     public bool OnLaning => _tab == 1;
-    public bool OnMore => _tab == 2;
+    public bool OnFights => _tab == 2;
+    public bool OnBuild => _tab == 3;
+
+    /// <summary>The four fight numbers as tiles (the Fights tab): damage taken shows its gap uncoloured.</summary>
+    public ObservableCollection<TileViewModel> FightTiles { get; } = new();
 
     private string _changeRank = "";
     /// <summary>One each from build, fights and spending: what this game should have done differently (Summary).</summary>
@@ -1232,7 +1236,15 @@ public sealed class GameCardViewModel : ObservableObject
         FightChips.Clear();
         FightResults = rank.Length == 0 ? Array.Empty<FightResult>() : FightStatsMath.Of(Detail?.Fight, Duration, rates);
         foreach (var r in FightResults) FightChips.Add(PhaseChipViewModel.Fight(r, rank));
-        _changeRank = rank;
+        FightTiles.Clear();
+        foreach (var r in FightResults)
+            FightTiles.Add(new TileViewModel(FightStatsMath.Name(r.Stat))
+            {
+                Value = r.Delta is { } d ? Format.Signed(d) : "–",
+                Delta = FightStatsMath.Judged(r.Stat) ? r.Delta : null,
+                Note = $"you {FightStatsMath.FormatRate(r.Stat, r.Rate)} · {rank} {FightStatsMath.FormatRate(r.Stat, r.ExpectedRate)}" + (FightStatsMath.Judged(r.Stat) ? "" : " · shown, not judged"),
+                Tooltip = $"{FightStatsMath.Name(r.Stat)}: {FightStatsMath.Holds(r.Stat)}",
+            });
         RefreshChanges();
     }
 
