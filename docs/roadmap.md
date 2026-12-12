@@ -616,6 +616,61 @@ New coaching:
 **Gate:** three real matches on 1.1: the fight stats, last hits and ability order cards fill in for each, and the
 focus line shows at the start and is judged at the end.
 
+## 2.0 · One app: a streamlined, cohesive window, a score for every game
+
+*Dec 12, 2026: planned with the owner from the 2.0 mockups (canvas "DeadlockScout 2.0 UI directions": A's Home with B's
+Games, picked Dec 11) and a look at what players value in other improvement tools (lobby scouting, benchmarks at
+your rank, a grade per game, builds that fit the game; and what they dislike: ads, frame drops, clutter). The overlay
+keeps its layout. Each line is one PR; fixes from real use ship as 1.1.x between them.*
+
+Foundation:
+
+- [ ] **One set of parts**: tile, chip, card, section header, game row, tab strip and empty state as shared styles and
+  templates in `Themes/`, with one type scale and one spacing scale; today's windows switch to them with no change in
+  what they show, so every later line only arranges parts.
+- [ ] **The new shell**: one main window with Home, Games, Heroes and Settings in the sidebar (Diagnostics moves under
+  Settings), the status pill in its header, and the overlay switches at the sidebar's foot; the match history stops
+  being a window of its own (its hotkey and tray item open the Games page).
+
+Pages:
+
+- [ ] **Home**: four tiles (today, rank with its forecast, pace against the gate over 20 games, last week), the next
+  game focus with its progress since it was set, the last match with its chips and the focus result, and the four
+  newest games, each a link into Games.
+- [ ] **Games, list and header**: your games on the left (mode, hero, ranked and friend filters, one line for the
+  page's record against the gate), the picked game's header on the right (result, line, focus pill, Copy as image).
+- [ ] **Games, Summary and Laning tabs**: phases, team souls, the soul timeline with deaths and marks, the top three
+  things to change (one each from build, fights and spending); the lane at 10:00, trooper kills and denies, the lane
+  graph and the matchup note.
+- [ ] **Games, Fights and Build tabs**: the four fight tiles and the deaths with souls unspent; the purchases against
+  the gate, the plan check, the ability order and counter items; then the old history window's code is removed.
+- [ ] **Heroes**: one page per hero (pool against the meta, record, pace, lane record, plan, matchup notes) and the
+  summaries that pooled the history page (phases, soul sources, fights, item timings, goals, heroes that beat you),
+  now over that hero's games or all of them.
+- [ ] **Settings and Diagnostics** in the shell's style: the same sections, the section list on the left, and
+  Diagnostics with Copy check results as its last section.
+
+New in 2.0:
+
+- [ ] **A score for every game**: 0–100 against your rank gate on that hero, from what the app already measures
+  (laning, mid and late pace, the lane at 10:00, fights, deaths and souls unspent at them, build timing), each part's
+  weight shown; in the game's header, as a colour in the games list, broken down on Summary, and its 20-game trend on
+  Home. Derived when shown, never stored; a game without a gate gets no score rather than a guess.
+- [ ] **Focus progress**: the focus's measure before it was set and since ("laning deaths: 1.8 → 1.1 a game over 6
+  games"), on Home and the focus card; a focus hit four games in five is marked done and the next one offered.
+- [ ] **Monthly recap**: your month on one card (games, record, rank change, score trend, most improved area, best
+  game) on Home on the first days of a month, with Copy as image like the share card.
+- [ ] **Discord status** (optional, off by default): "In a match · Haze · 14:00" through the Discord app on this PC
+  (its local connection, nothing sent anywhere else); Settings switch.
+
+Release:
+
+- [ ] **2.0 screenshots and docs**: every page's shot from the demo data, `docs/features.md` rewritten by page, and the
+  README's first lines saying what sets it apart: standalone, no ads, no Overwolf, nothing injected, a calm overlay.
+
+**Gate:** a 1.1 install updates to 2.0 with its settings and history kept; three real matches fill Home, Games (all
+four tabs and the score) and Heroes; the focus progress and the score trend move after them.
+
 ## After 1.0
 
 Not part of the release; picked up only once 1.0 has shipped. First come 1.0's own gate and the open checks
