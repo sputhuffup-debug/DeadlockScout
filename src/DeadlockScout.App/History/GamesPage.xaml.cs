@@ -203,6 +203,11 @@ public partial class GamesPage : System.Windows.Controls.UserControl
 
     /// <summary>No game picked: every section of the page's games on the right.</summary>
     public void ShowSummary() => _vm.SelectedGame = null;
+    /// <summary>Opens the picked game's tab (0 Summary, 1 Laning, 2 Fights, 3 Build), for the screenshots.</summary>
+    public void ShowTab(int tab)
+    {
+        if (_vm.SelectedGame is { } c) c.Tab = tab;
+    }
 
 
     /// <summary>The picked game as the share card, on the clipboard: your own numbers only.</summary>

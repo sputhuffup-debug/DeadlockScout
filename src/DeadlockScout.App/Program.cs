@@ -329,6 +329,13 @@ public static class Program
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 ScreenshotRenderer.RenderStacked(new[] { history.HeaderPart, history.ReminderPart, history.SplitPart }, history.Background, Path.Combine(folder, "match-history.png"),
                     new Thickness(24, 18, 16, 12));
+                // The picked game's other tabs (2.0): Laning, Fights and Build, each with the list beside it.
+                foreach (var (tab, file) in new[] { (1, "games-laning.png"), (2, "games-fights.png"), (3, "games-build.png") })
+                {
+                    history.ShowTab(tab);
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    ScreenshotRenderer.RenderStacked(new[] { history.SplitPart }, history.Background, Path.Combine(folder, file), new Thickness(24, 18, 16, 12));
+                }
                 historyHost.Close();
                 // The Heroes page (2.0): your heroes on the left, Haze picked, its card on top and every section of its games.
                 var heroes = DemoHistory(heroes: true);
