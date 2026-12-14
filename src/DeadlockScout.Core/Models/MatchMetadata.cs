@@ -12,7 +12,11 @@ public sealed record MatchMetadata(
     /// <summary>match_info.game_mode (<see cref="GameModes"/>); null when the response left it out.</summary>
     int? GameMode = null)
 {
-    public bool IsStreetBrawl => GameMode == GameModes.StreetBrawl;
+    /// <summary>The mode to go by: the player count when there are players, else <see cref="GameMode"/> (2.0.1).</summary>
+    public int? Mode => GameModes.Effective(GameMode, Players.Count);
+    public bool IsStreetBrawl => Mode == GameModes.StreetBrawl;
+    /// <summary>The API's mode and the player count disagree (for the log: a sign the API's format changed again).</summary>
+    public bool ModeDisagrees => GameMode != Mode && Players.Count > 0;
 }
 
 public sealed record MatchPlayer(

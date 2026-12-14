@@ -1,6 +1,7 @@
 using DeadlockScout.Core.Abstractions;
 using DeadlockScout.Core.Benchmarks;
 using DeadlockScout.Core.Caching;
+using DeadlockScout.Core.History;
 using DeadlockScout.Core.Models;
 using DeadlockScout.Core.Settings;
 using Microsoft.Extensions.Logging;
@@ -63,8 +64,15 @@ public sealed class PostMatchService
         if (mine is null) return null;
 
         var bracket = BracketPolicy.Resolve(_settings.CurrentValue.Meter, PostMatchReporter.AverageBadge(meta));
-        // The benchmarks are standard games' curves: a Street Brawl match is reported without them (1.0.7).
-        if (meta.IsStreetBrawl) return PostMatchReporter.Build(meta, me, null, bracket);
+        if (meta.ModeDisagrees)
+            _log.LogInformation("Match {MatchId}: the API's mode {ApiMode} disagrees with its {Players} players; going by the players", matchId, meta.GameMode, meta.Players.Count);
+        // The benchmarks are standard games' curves: a Street Brawl match is reported without them (1.0.7), nor is a game
+        // whose own numbers no standard game has (2.0.1): the gate would only make nonsense of it.
+        if (GameSanity.NotComparable(meta.Mode, HistoryMath.Detail(meta, me), meta.Duration, mine.NetWorth) is { } why)
+        {
+            if (!meta.IsStreetBrawl) _log.LogInformation("Match {MatchId} reported without a benchmark: {Why}", matchId, why);
+            return PostMatchReporter.Build(meta, me, null, bracket);
+        }
         PaceCurve? curve = null;
         try { curve = await _benchmark.GetAsync(mine.HeroId, bracket, ct).ConfigureAwait(false); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }

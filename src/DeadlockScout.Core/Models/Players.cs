@@ -44,7 +44,9 @@ public sealed record MatchHistoryEntry(
 
 /// <summary>
 /// deadlock-api's game modes (match_info.game_mode, the match history's game_mode): checked Dec 9, 2026 on a standard
-/// match (1, 12 players) and a Street Brawl one (4, 8 players). The analytics endpoints default to normal games.
+/// match (1, 12 players) and a Street Brawl one (4, 8 players). The analytics endpoints default to normal games. On
+/// Dec 14 the bulk metadata call wrote them as names ("Normal", "StreetBrawl") while the match history kept the numbers:
+/// <see cref="Parse"/> takes both, and <see cref="Effective"/> lets the player count settle it.
 /// </summary>
 public static class GameModes
 {
@@ -52,6 +54,32 @@ public static class GameModes
     public const int StreetBrawl = 4;
 
     public static string Name(int? mode) => mode switch { StreetBrawl => "Street Brawl", null or Normal => "Standard", _ => $"mode {mode}" };
+
+    /// <summary>
+    /// A mode as the API writes it: a number, or (bulk metadata since mid-December 2026) its name, "Normal" or
+    /// "StreetBrawl". Null for anything else.
+    /// </summary>
+    public static int? Parse(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        if (int.TryParse(text, out var n)) return n;
+        var name = text.Replace(" ", "").Replace("_", "");
+        return name.Equals("StreetBrawl", StringComparison.OrdinalIgnoreCase) ? StreetBrawl
+             : name.Equals("Normal", StringComparison.OrdinalIgnoreCase) ? Normal
+             : null;
+    }
+
+    /// <summary>Street Brawl is 4v4: 8 players; a standard match has 12.</summary>
+    public const int StreetBrawlPlayers = 8;
+
+    /// <summary>
+    /// The mode to go by: the player count when it settles it (8 is Street Brawl, 10 or more standard), since it cannot be misread (the API's mode came back as a
+    /// name the parser did not know, Dec 13, and a Street Brawl game was scored as a standard one); else the API's mode.
+    /// </summary>
+    public static int? Effective(int? apiMode, int players)
+        => players == StreetBrawlPlayers ? StreetBrawl
+         : players >= 10 && apiMode is null or StreetBrawl ? Normal
+         : apiMode; // a record missing players (a team cut short) says nothing either way
 }
 
 /// <summary>A match from matches/active (the in-game watch tab): a free roster source when ours is listed.</summary>

@@ -706,6 +706,19 @@ Fixes from real use (2.0.x):
   shared the bulk call's 10 a minute. It has its own limit now, 2 in any hour (`api.limits.matchFetchPerHour`), refused
   at once when spent; and it is kept for asking Steam: a processed match's report and the personal benchmark go
   through the bulk call.
+- [x] **Street Brawl a standard game** (Dec 14: a 4v4 game of 15:32 at 2,189 souls a minute was scored 80 against the
+  Acolyte gate, "+211%" in mid game, and judged against the focus): the bulk metadata call now writes `game_mode` as a
+  name ("StreetBrawl"), the parser read only numbers, and a game with no mode counts as standard. It reaches the app
+  through metadata whenever the match history has not listed a game yet. The mode is read as a number or a name, the
+  player count settles it (8 is Street Brawl, 10 or more standard; the log says when the API disagrees), and history
+  rows are put right from their match's players.
+- [x] **Sanity checks before any comparison** (`Core/History/GameSanity`): a game is measured against a standard gate
+  only when it can be one: not Street Brawl, under 1,700 souls a minute over the match, and no phase more than 150%
+  ahead of the gate. Otherwise no score, no focus verdict, no gate line, fight, 10:00, soul source, item timing or build
+  comparison; the card says why ("Not measured against the Acolyte gate: Street Brawl").
+- [x] **OCR off in Street Brawl**: its HUD is not where the boxes are, so OCR stands down once the roster says the
+  match is a brawl (logged once), and the "box not read" warning waits until the mode is known instead of coming 45 s
+  into every brawl.
 
 ## After 1.0
 

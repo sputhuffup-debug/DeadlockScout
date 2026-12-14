@@ -103,6 +103,14 @@ public sealed class MatchHistoryService
             }
             recent = Recent(history, count, since);
         }
+        // A row's mode checked against its match's players (2.0.1): 8 is Street Brawl whatever the row says. A brawl
+        // game counted as standard would be scored against a standard gate and feed the focus, the score tile and the
+        // weekly summary. When a row changes, the page's games are picked again.
+        if (CorrectModes(history, details) is > 0 and var corrected)
+        {
+            _log.LogInformation("Match history: {Count} games' mode set from their player count (the API's mode said otherwise)", corrected);
+            recent = Recent(history, count, since);
+        }
 
         return new MatchHistoryPage(
             HistoryMath.Summarize(recent),
@@ -110,6 +118,21 @@ public sealed class MatchHistoryService
             recent.Select(g => new HistoryGame(g, details.GetValueOrDefault(g.MatchId))).ToList(),
             PerMode(history, TrendGames), // the trends' last 20/50/100 games, of each mode
             pending.Where(p => since is null || p.StartedAt >= since).ToList());
+    }
+
+    /// <summary>Replaces each row whose mode its match's player count contradicts; how many were replaced.</summary>
+    public static int CorrectModes(List<MatchHistoryEntry> history, IReadOnlyDictionary<long, MatchDetail> details)
+    {
+        int changed = 0;
+        for (int i = 0; i < history.Count; i++)
+        {
+            if (!details.TryGetValue(history[i].MatchId, out var d)) continue;
+            int? mode = GameModes.Effective(history[i].GameMode, d.Team.Count + d.Enemies.Count);
+            if (mode == history[i].GameMode) continue;
+            history[i] = history[i] with { GameMode = mode };
+            changed++;
+        }
+        return changed;
     }
 
     /// <summary>Slots a row in by start time, keeping the API's own order for the rest.</summary>

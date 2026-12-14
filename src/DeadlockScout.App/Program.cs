@@ -572,7 +572,9 @@ public static class Program
             var regions = sp.GetRequiredService<SettingsHudRegionMap>();
             return new OcrSoulSource(new ScreenRegionCapture(() => gameWindow.Poll().Foreground ? gameWindow.ClientBounds() : null), regions,
                 sp.GetRequiredService<IOcrEngine>(), sp.GetRequiredService<IClock>(), monitor.CurrentValue.Ocr.MinHealthy,
-                log: sp.GetService<ILogger<OcrSoulSource>>(), enabled: () => monitor.CurrentValue.Ocr.Enabled);
+                log: sp.GetService<ILogger<OcrSoulSource>>(), enabled: () => monitor.CurrentValue.Ocr.Enabled,
+                // Off in Street Brawl (2.0.1): its HUD is not where the boxes are. Known once the roster comes.
+                standardMatch: () => sp.GetRequiredService<OverlayState>().MatchMode switch { GameModes.Normal => true, GameModes.StreetBrawl => false, _ => null });
         });
         services.AddSingleton(sp =>
         {

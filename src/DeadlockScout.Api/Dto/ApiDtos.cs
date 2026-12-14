@@ -71,7 +71,7 @@ public sealed class MatchHistoryDto : TolerantDto
     [JsonPropertyName("ranked_delta")] public int? RankedDelta { get; set; }
     [JsonPropertyName("match_result")] public int? MatchResult { get; set; }
     [JsonPropertyName("abandoned_time_s")] public int? AbandonedTimeS { get; set; }
-    [JsonPropertyName("game_mode")] public int? GameMode { get; set; }
+    [JsonPropertyName("game_mode"), JsonConverter(typeof(GameModeJsonConverter))] public int? GameMode { get; set; }
 }
 
 /// <summary>GET /v1/matches/{id}/live/url.</summary>
@@ -184,4 +184,26 @@ public sealed class SaltsDto
     [JsonPropertyName("replay_salt")] public long? ReplaySalt { get; set; }
     [JsonPropertyName("cluster_id")] public long? ClusterId { get; set; }
     [JsonPropertyName("username")] public string? Username { get; set; }
+}
+
+/// <summary>
+/// game_mode as a number (1, 4) or a name ("Normal", "StreetBrawl"): the bulk metadata call switched to names in
+/// December 2026, so the history's may too. Anything else reads as null, never an exception.
+/// </summary>
+public sealed class GameModeJsonConverter : JsonConverter<int?>
+{
+    public override int? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        switch (reader.TokenType)
+        {
+            case JsonTokenType.Number: return reader.TryGetInt32(out var n) ? n : null;
+            case JsonTokenType.String: return DeadlockScout.Core.Models.GameModes.Parse(reader.GetString());
+            default: reader.Skip(); return null;
+        }
+    }
+
+    public override void Write(Utf8JsonWriter writer, int? value, JsonSerializerOptions options)
+    {
+        if (value is { } v) writer.WriteNumberValue(v); else writer.WriteNullValue();
+    }
 }

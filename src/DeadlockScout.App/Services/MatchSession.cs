@@ -110,6 +110,7 @@ public sealed class MatchSession : IDisposable
         _state.MidBossRespawn = TimeSpan.FromSeconds(Math.Max(60, _settings.CurrentValue.Objectives.MidBossRespawnSeconds));
         _state.Reset();
         _state.InMatch = true;
+        _state.MatchMode = 0; // known once the roster comes
         _state.Status.MatchId = ctx.MatchId;
         _state.Spectating = ctx.Spectating;
         _state.Status.Phase = ctx.Spectating ? "Spectating, waiting for the broadcast"
@@ -155,6 +156,7 @@ public sealed class MatchSession : IDisposable
         _feed.Stop(matchId);
         _gate.MatchEnded();
         _state.InMatch = false;
+        _state.MatchMode = 0;
         _state.Status.Phase = "Match ended";
         _state.ScoutVisibleUntil = DateTimeOffset.MinValue;
         _ctx = null;
@@ -246,6 +248,8 @@ public sealed class MatchSession : IDisposable
             _state.ScoutVisibleUntil = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(_settings.CurrentValue.Overlay.ScoutAutoSeconds);
             // Street Brawl (4v4, 8 players; 1.0.7): the benchmarks are standard games' curves, so none is loaded.
             bool brawl = roster.Players.Count is > 0 and <= StreetBrawlPlayers;
+            // Without a roster nothing says the mode, and OCR is then your only pace: it stays on (2.0.1).
+            _state.MatchMode = brawl ? GameModes.StreetBrawl : GameModes.Normal;
             if (brawl) _state.CancelFocus(ctx.MatchId); // the focus is about standard games
             if (brawl) _log.LogInformation("Match {MatchId} is Street Brawl ({Players} players): no standard-game benchmarks", ctx.MatchId, roster.Players.Count);
             _state.Status.Phase = noRoster ? "No broadcast for this match: scouting and enemy pace are off; your own pace runs on OCR"

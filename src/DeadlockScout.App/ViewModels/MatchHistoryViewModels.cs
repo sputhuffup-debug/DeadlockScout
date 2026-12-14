@@ -830,6 +830,7 @@ public sealed class GameCardViewModel : ObservableObject
         MatchId = e.MatchId;
         ResultText = e.IsWin ? "VICTORY" : e.IsLoss ? (e.Abandoned ? "LEFT" : "DEFEAT") : "NOT SCORED";
         IsStreetBrawl = e.IsStreetBrawl;
+        NotComparable = GameSanity.NotComparable(e.GameMode, g.Detail, e.Duration, e.NetWorth);
         Edge = e.IsWin ? WinEdge : e.IsLoss ? LossEdge : OtherEdge;
         TimeAgo = Ago(now - (e.StartTime + e.Duration));
         DurationText = Format.Clock(e.Duration);
@@ -1008,6 +1009,8 @@ public sealed class GameCardViewModel : ObservableObject
     public string ResultText { get; }
     /// <summary>A Street Brawl game: its card says so (1.0.7).</summary>
     public bool IsStreetBrawl { get; }
+    /// <summary>Why this game is not measured against a standard gate (Street Brawl, numbers no standard game has), or null (2.0.1).</summary>
+    public string? NotComparable { get; }
     /// <summary>The history row this card shows, for the CSV export.</summary>
     public MatchHistoryEntry Entry { get; }
     public string HeroName { get; }
@@ -1046,7 +1049,7 @@ public sealed class GameCardViewModel : ObservableObject
     /// <summary>Checks this game against <paramref name="focus"/>; a game that cannot say shows nothing.</summary>
     public void SetFocus(NextFocus? focus)
     {
-        var result = focus is null || Detail is null ? null : NextFocusPicker.Judge(focus, NextFocusPicker.Of(Detail, Duration, _cost), Duration);
+        var result = focus is null || Detail is null || NotComparable is not null ? null : NextFocusPicker.Judge(focus, NextFocusPicker.Of(Detail, Duration, _cost), Duration);
         FocusText = result?.Hit switch { true => $"✓ Focus hit · {result.Value}", false => $"✗ Focus missed · {result.Value}", _ => "" };
         FocusHit = result?.Hit switch { true => 1, false => -1, _ => null };
     }
@@ -1062,6 +1065,7 @@ public sealed class GameCardViewModel : ObservableObject
     /// <summary>Compares this game's purchases with <paramref name="table"/> (the rank's average buy times on this hero); null clears it.</summary>
     public void SetItemTimings(IReadOnlyDictionary<long, ItemTiming>? table, string rank)
     {
+        if (NotComparable is not null) rank = ""; // no standard rank to compare with (2.0.1)
         TimingResults = table is null || rank.Length == 0 ? Array.Empty<ItemTimingResult>() : ItemTimings.Compare(Purchases.Select(p => p.Item), table);
         foreach (var p in Purchases)
             p.SetTiming(TimingResults.FirstOrDefault(r => r.ItemId == p.Item.ItemId && r.You == p.Item.BoughtAt), rank);
@@ -1079,6 +1083,7 @@ public sealed class GameCardViewModel : ObservableObject
     /// </summary>
     public void SetBuildReview(IReadOnlyDictionary<long, ItemTiming>? table, IReadOnlyList<ItemBucketStat>? stats, string rank)
     {
+        if (NotComparable is not null) rank = ""; // no standard rank to compare with (2.0.1)
         BuildSuggestions.Clear();
         BuildResults = table is null || rank.Length == 0 || _buildAssets is null
             ? Array.Empty<BuildSuggestion>()
@@ -1144,6 +1149,7 @@ public sealed class GameCardViewModel : ObservableObject
     /// <summary>Sets this game's ability order against the rank's table on this hero; null or no rank clears it.</summary>
     public void SetAbilityOrder(IReadOnlyList<AbilityOrderStat>? orders, string rank)
     {
+        if (NotComparable is not null) rank = ""; // no standard rank to compare with (2.0.1)
         var points = (Detail?.Purchases ?? Array.Empty<MatchItem>()).OrderBy(p => p.BoughtAt)
             .Where(p => _buildAssets?.Item(p.ItemId) is { Slot: "ability" }).Select(p => p.ItemId);
         AbilityVerdict = orders is null || rank.Length == 0 || _buildAssets is null ? null : AbilityOrderCheck.Check(points, orders);
@@ -1230,6 +1236,7 @@ public sealed class GameCardViewModel : ObservableObject
     /// <summary>Sets this game's sources against <paramref name="rates"/> (the rank's on this hero); null clears them.</summary>
     public void SetSources(SourceRates? rates, string rank)
     {
+        if (NotComparable is not null) rank = ""; // no standard rank to compare with (2.0.1)
         SourceChips.Clear();
         SourceResults = rank.Length == 0 ? Array.Empty<SourceResult>() : SoulSourceStats.Of(Detail?.Sources, _netWorth, Duration, rates);
         foreach (var r in SourceResults) SourceChips.Add(PhaseChipViewModel.Source(r, rank));
@@ -1242,6 +1249,7 @@ public sealed class GameCardViewModel : ObservableObject
     /// <summary>Sets this game's 10:00 counts against <paramref name="rates"/> (the rank's on this hero); null clears them.</summary>
     public void SetAt10(LaneRates? rates, string rank)
     {
+        if (NotComparable is not null) rank = ""; // no standard rank to compare with (2.0.1)
         At10Chips.Clear();
         At10Result = rank.Length == 0 || Duration < Core.History.Targets.LaningEnd ? null : LaneAt10.Of(Detail?.At10, rates);
         _scoreAt10 = rank.Length == 0 ? null : rates;
@@ -1260,6 +1268,7 @@ public sealed class GameCardViewModel : ObservableObject
     /// <summary>Sets this game's fight numbers against <paramref name="rates"/> (the rank's on this hero); null clears them.</summary>
     public void SetFight(FightRates? rates, string rank)
     {
+        if (NotComparable is not null) rank = ""; // no standard rank to compare with (2.0.1)
         FightChips.Clear();
         FightResults = rank.Length == 0 ? Array.Empty<FightResult>() : FightStatsMath.Of(Detail?.Fight, Duration, rates);
         _scoreFight = rank.Length == 0 ? null : rates;
@@ -1300,6 +1309,13 @@ public sealed class GameCardViewModel : ObservableObject
     /// <summary>Shows <paramref name="curve"/> (the average of <paramref name="rank"/> on this hero) as the gate; null clears it.</summary>
     public void SetGoal(PaceCurve? curve, string rank)
     {
+        if (NotComparable is { } why && rank.Length > 0)
+        {
+            // No standard gate for it (2.0.1): say why instead of a comparison that means nothing.
+            SetGoal(null, "");
+            GoalText = $"Not measured against the {rank} gate: {why}.";
+            return;
+        }
         _scoreGate = rank.Length == 0 ? null : curve;
         SetDeaths(curve, rank);
         PhaseChips.Clear();
@@ -1344,7 +1360,7 @@ public sealed class GameCardViewModel : ObservableObject
 
     private void RefreshScore()
     {
-        Score = GameScore.Of(Detail, Duration, _scoreGate, _cost, _scoreFight, _scoreAt10, ItemTimingGap);
+        Score = NotComparable is null ? GameScore.Of(Detail, Duration, _scoreGate, _cost, _scoreFight, _scoreAt10, ItemTimingGap) : null;
         ScoreChips.Clear();
         foreach (var p in _score?.Parts ?? Array.Empty<ScorePart>())
             ScoreChips.Add(PhaseChipViewModel.ScorePart(p));

@@ -250,6 +250,8 @@ public sealed class OverlayState
     }
     /// <summary>Set by the match session; the session panel hides while it is true.</summary>
     public volatile bool InMatch;
+    /// <summary>The live match's mode once its roster says (<see cref="GameModes"/>), 0 before (2.0.1): OCR is off in Street Brawl.</summary>
+    public volatile int MatchMode;
     /// <summary>The live match's id while one is on (0 otherwise or when only the content log saw it), for marks.</summary>
     public long CurrentMatchId;
     private DateTimeOffset _markShownUntil;
