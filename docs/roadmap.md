@@ -696,11 +696,12 @@ as check 28 of `docs/verification/checks-0.2.md`.
 
 Fixes from real use (2.0.x):
 
-- [x] **OCR stopped for the match** (Dec 13 log, 18 matches on 2.0.0: OCR read nothing in 16): a wide, faint shape cut
-  into pieces too small to keep left the glyph segmenter with nothing, it threw ("Sequence contains no elements" from
-  `GlyphSet.IconSpan`), and the exception ended the OCR source for the rest of the match, logged only later by the
-  finalizer. The segmenter now returns no glyphs, and a pass that throws is a failed reading, logged once a match,
-  while OCR keeps reading.
+- [x] **A frame the glyph reader could not take ended OCR for the match** (Dec 13 log, 18 matches on 2.0.0, 16 of
+  them Street Brawl, where OCR read nothing at all; the 2 standard matches read normally): a wide, faint shape cut into
+  pieces too small to keep left the glyph segmenter with nothing, it threw ("Sequence contains no elements" from
+  `GlyphSet.IconSpan`, five times, all in Street Brawl), and the exception ended the OCR source for the rest of the
+  match, logged only later by the finalizer. The segmenter now returns no glyphs, and a pass that throws is a failed
+  reading, logged once a match, while OCR keeps reading. Why Street Brawl's HUD reads nothing is its own question.
 - [x] **One match's metadata over its quota** (same log: nine 429s, "limit 3, period 3600"): the single-match call
   shared the bulk call's 10 a minute. It has its own limit now, 2 in any hour (`api.limits.matchFetchPerHour`), refused
   at once when spent; and it is kept for asking Steam: a processed match's report and the personal benchmark go
