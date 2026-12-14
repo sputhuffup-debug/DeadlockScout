@@ -67,6 +67,18 @@ public class GlyphReaderTests
     }
 
     [Fact]
+    public void A_wide_faint_shape_cut_to_nothing_reads_as_no_glyphs()
+    {
+        // A one-pixel line 12 px long: wider than the line is tall, so it is cut by width into pieces too small to keep.
+        // It threw (Dec 13) and the OCR reader stopped for the rest of the match.
+        int w = 20, h = 8;
+        var px = new byte[w * h * 4];
+        for (int i = 0; i < px.Length; i += 4) { px[i] = px[i + 1] = px[i + 2] = 25; px[i + 3] = 255; }
+        for (int x = 4; x < 16; x++) { int i = (3 * w + x) * 4; px[i] = px[i + 1] = px[i + 2] = 235; }
+        Assert.Empty(GlyphSegmenter.SegmentWithBounds(new CapturedFrame(w, h, w * 4, px, DateTimeOffset.UnixEpoch)));
+    }
+
+    [Fact]
     public void Touching_digits_are_cut_apart_so_a_small_clock_reads_and_teaches()
     {
         // Nov 25: a 17 px clock whose 5 and 3 shared a column read "8:53" as three shapes; no read, nothing learned.

@@ -51,6 +51,9 @@ public static class GlyphSegmenter
             if (Bounds(ink, w, h, x0, x1) is { } b) boxes.Add(b);
         if (boxes.Count == 0) return Array.Empty<(GlyphShape, int, int)>();
         SplitTouching(ink, w, h, boxes);
+        // Cutting a wide, faint shape can leave pieces too small to keep, and so nothing at all (2.0.1: it threw and the
+        // OCR reader stopped for the rest of the match, 16 matches of 18 on Dec 13).
+        if (boxes.Count == 0) return Array.Empty<(GlyphShape, int, int)>();
 
         int lineTop = boxes.Min(b => b.Y0), lineBottom = boxes.Max(b => b.Y1);
         double lineHeight = Math.Max(1, lineBottom - lineTop + 1);

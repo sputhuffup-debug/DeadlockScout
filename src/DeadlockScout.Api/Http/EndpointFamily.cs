@@ -10,11 +10,16 @@ public enum EndpointFamily
     Analytics,
     LiveUrl,
     LiveQuery,
+    /// <summary>One match's metadata (<c>/v1/matches/{id}/metadata</c>): 3 an hour per IP, as it can fetch from Steam.</summary>
+    MatchFetch,
     Assets,
 }
 
 public static class EndpointFamilies
 {
+    private static readonly System.Text.RegularExpressions.Regex SingleMatch =
+        new(@"/v1/matches/\d+/metadata/?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     /// <summary>Classifies a request path. Pure, so it is unit tested.</summary>
     public static EndpointFamily Classify(Uri uri)
     {
@@ -26,6 +31,7 @@ public static class EndpointFamilies
         if (path.Contains("/players/hero-stats", StringComparison.OrdinalIgnoreCase)) return EndpointFamily.HeroStats;
         if (path.Contains("/live/url", StringComparison.OrdinalIgnoreCase)) return EndpointFamily.LiveUrl;
         if (path.Contains("/demo/live/query", StringComparison.OrdinalIgnoreCase)) return EndpointFamily.LiveQuery;
+        if (SingleMatch.IsMatch(path)) return EndpointFamily.MatchFetch;
         if (path.Contains("/metadata", StringComparison.OrdinalIgnoreCase)) return EndpointFamily.Metadata;
         if (path.Contains("/analytics/", StringComparison.OrdinalIgnoreCase)) return EndpointFamily.Analytics;
         return EndpointFamily.Default;

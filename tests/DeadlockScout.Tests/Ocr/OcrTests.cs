@@ -83,6 +83,27 @@ public class OcrTests
     }
 
     [Fact]
+    public async Task A_reading_that_throws_does_not_end_the_source()
+    {
+        // Dec 13: one frame the glyph reader could not take threw, and OCR read nothing for the rest of the match.
+        int calls = 0;
+        var engine = new FakeEngine(crop =>
+        {
+            if (Interlocked.Increment(ref calls) <= 2) throw new InvalidOperationException("Sequence contains no elements");
+            return crop.Width % 2 == 1 ? "8,120" : "10:30";
+        });
+        var src = new OcrSoulSource(new FakeCapture(), new Regions(), engine, DeadlockScout.Core.Abstractions.SystemClock.Instance,
+            interval: TimeSpan.FromMilliseconds(1));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await foreach (var sample in src.ReadAsync(new MatchContext(1, 0, 7, DateTimeOffset.UtcNow), cts.Token))
+        {
+            Assert.Equal(8120, sample.Souls);
+            return;
+        }
+        Assert.Fail("the source ended without a reading");
+    }
+
+    [Fact]
     public async Task A_misread_clock_is_put_right_when_one_digit_is_off_and_drops_the_reading_otherwise()
     {
         // The Oct 31, 2026 match read the HUD clock "22:53" between 12:52 and 12:54: one digit off, so since 0.3.3 it is

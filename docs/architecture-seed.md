@@ -47,7 +47,8 @@ Valve publishes no official Deadlock API; the app combines files the game writes
 | `GET /v1/players/{id}/match-history` | Fallback match detection, personal benchmark input | Tight (order of 3 req/min per IP) |
 | `GET /v1/players/{id}/enemy-stats`, `mate-stats`, `party-stats` | Recurring opponents/teammates, party sizes | One call per new player, cached |
 | `GET /v1/players/mmr` | Rank/MMR history | Session layer only |
-| `GET /v1/matches/{id}/metadata` | Full match data for benchmarks and reports | Expensive; background, low priority |
+| `GET /v1/matches/{id}/metadata` | One match, fetched from Steam when deadlock-api does not have it yet: the post-match "ask Steam" attempts and "Missing a match?" | 3 req/h per IP (its 429 says so, Dec 13, 2026); held to 2 in any hour (`matchFetchPerHour`) |
+| `GET /v1/matches/metadata?match_ids=` | Processed matches in bulk: history details, post-match reports, the personal benchmark | 10/min here, at low priority |
 | `GET /v1/analytics/hero-stats` | Pace benchmark buckets (hero, duration, badge filters) | 100 req/s per IP; cached 1 h server-side |
 | `GET /v1/analytics/item-stats`, ability-order, `hero-comb-stats` | Item timing, ability order, matchup winrate | Cached per hero/patch |
 | `POST /v1/matches/salts` | Auto-ingest your matches | No auth required |
@@ -237,7 +238,7 @@ Two layers: `IMemoryCache` (process lifetime) in front of SQLite at `%LOCALAPPDA
 
 ### Request policy
 
-- One `TokenBucketRateLimiter` per endpoint family from `System.Threading.RateLimiting`, configured below the documented IP limits: match-history 2/min, live-url 1/h plus cached, metadata 10/min at low priority, hero-stats 30/min, analytics 60/min.
+- One `TokenBucketRateLimiter` per endpoint family from `System.Threading.RateLimiting`, configured below the documented IP limits: match-history 2/min, live-url 4/h plus cached, one match's metadata 2 in any hour (a sliding window; since 2.0.1 a match already processed goes through the bulk call instead), bulk metadata 10/min at low priority, hero-stats 30/min, analytics 60/min. An hourly family refuses a request at once with the time until its next token, rather than queue it past the HTTP timeout.
 - `429` → honour `Retry-After`, exponential backoff capped at 5 min, no retry storms; `5xx` → 3 retries with jitter.
 - Coalescing: `ScoutingService` collects cache misses for the whole roster and issues one bulk `hero-stats?account_ids=` call; concurrent requests for the same key share one in-flight task (`GetOrCreateAsync` holds a per-key semaphore).
 - Priority queue: foreground (live URL, hero-stats for the current lobby) always runs before background (benchmark sampling, auto-ingest, session refresh); background work pauses while a match is live.

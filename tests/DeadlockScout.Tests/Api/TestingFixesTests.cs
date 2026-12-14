@@ -78,10 +78,22 @@ public class TestingFixesTests
         public override Task<IReadOnlyList<SharedHistory>> EnemyStatsAsync(uint accountId, CancellationToken ct) => throw new NotSupportedException();
         public override Task<IReadOnlyList<SharedHistory>> MateStatsAsync(uint accountId, CancellationToken ct) => throw new NotSupportedException();
         public override Task<IReadOnlyList<MatchHistoryEntry>> MatchHistoryAsync(uint accountId, CancellationToken ct) => Task.FromResult(History);
-        public override Task<MatchMetadata?> MatchMetadataAsync(long matchId, CancellationToken ct)
+        public int BulkCalls;
+        /// <summary>The bulk call (2.0.1): a match it cannot give (here <see cref="Failing"/>) is left out of its answer.</summary>
+        public override async Task<IReadOnlyList<MatchMetadata>> MatchesAsync(IReadOnlyCollection<long> matchIds, CancellationToken ct)
         {
-            Asked.Add(matchId);
-            if (matchId == Failing) throw new HttpRequestException("429 from /v1/matches/x/metadata");
+            BulkCalls++;
+            var found = new List<MatchMetadata>();
+            foreach (var id in matchIds)
+            {
+                Asked.Add(id);
+                if (id != Failing && await One(id) is { } m) found.Add(m);
+            }
+            return found;
+        }
+        public override Task<MatchMetadata?> MatchMetadataAsync(long matchId, CancellationToken ct) => throw new NotSupportedException("one match at a time spends the Steam quota");
+        private Task<MatchMetadata?> One(long matchId)
+        {
             var series = Enumerable.Range(0, 11).Select(i => new NetWorthPoint(TimeSpan.FromMinutes(i * 3), i * 1800)).ToList();
             return Task.FromResult<MatchMetadata?>(new MatchMetadata(matchId, DateTimeOffset.UtcNow, TimeSpan.FromMinutes(30), Teams.Amber, 0, 0,
                 new[] { new MatchPlayer(77, 50, Teams.Amber, 0, 0, 0, 18000, null, 1, series) }));
@@ -108,6 +120,7 @@ public class TestingFixesTests
         Assert.NotNull(curve);
         Assert.Equal(3, curve!.SampleSize);                          // 1, 3 and 4; 2 failed
         Assert.Equal(new long[] { 1, 2, 3, 4 }, api.Asked.OrderBy(x => x)); // never 5, 6 or 7
+        Assert.Equal(1, api.BulkCalls);                                     // all in one call
     }
 
     [Fact]

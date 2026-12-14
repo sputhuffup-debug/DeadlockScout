@@ -49,12 +49,12 @@ public sealed class RateLimitedHandler : DelegatingHandler
         var family = EndpointFamilies.Classify(request.RequestUri!);
         var limiter = _registry.Get(family);
         var lease = limiter.AttemptAcquire(1);
-        if (!lease.IsAcquired && family == EndpointFamily.LiveUrl)
+        if (!lease.IsAcquired && family is EndpointFamily.LiveUrl or EndpointFamily.MatchFetch)
         {
-            // live/url's bucket refills a token every quarter hour: a request queued here would only be killed by the
-            // 30 s HTTP timeout and look like a failed attempt (Dec 8). Say how long until the next token instead, so
-            // the caller can wait for it (1.0.6).
-            var wait = lease.TryGetMetadata(MetadataName.RetryAfter, out var after) ? after : LiveUrlRefill(limiterSize: 1);
+            // An hourly bucket refills a token every quarter hour or more: a request queued here would only be killed by
+            // the 30 s HTTP timeout and look like a failed attempt (Dec 8). Say how long until the next token instead,
+            // so the caller can wait for it (1.0.6; one match's metadata too since 2.0.1).
+            var wait = lease.TryGetMetadata(MetadataName.RetryAfter, out var after) ? after : _registry.Refill(family);
             lease.Dispose();
             _log.LogWarning("{Family} rate limit reached; {Path} can be asked again in {Wait}", family, request.RequestUri!.AbsolutePath, wait);
             throw new LocalRateLimitException(family, wait);
@@ -77,7 +77,6 @@ public sealed class RateLimitedHandler : DelegatingHandler
         return await base.SendAsync(request, ct).ConfigureAwait(false);
     }
 
-    private static TimeSpan LiveUrlRefill(int limiterSize) => TimeSpan.FromMinutes(15);
 }
 
 /// <summary>A request our own rate limiter held back without sending it, with how long until it may be asked again.</summary>
@@ -103,17 +102,8 @@ public sealed class RateLimiterRegistry : IDisposable
             [EndpointFamily.HeroStats] = PerMinute(limits.HeroStatsPerMin),
             [EndpointFamily.Metadata] = PerMinute(limits.MetadataPerMin),
             [EndpointFamily.Analytics] = PerMinute(limits.AnalyticsPerMin),
-            // A token back every 60/n minutes rather than all n at the top of the hour (1.0.6): spent in one bad minute,
-            // the bucket used to stay empty for up to an hour, longer than a match.
-            [EndpointFamily.LiveUrl] = new TokenBucketRateLimiter(new()
-            {
-                TokenLimit = Math.Max(1, limits.LiveUrlPerHour),
-                TokensPerPeriod = 1,
-                ReplenishmentPeriod = TimeSpan.FromMinutes(60.0 / Math.Max(1, limits.LiveUrlPerHour)),
-                QueueLimit = 4,
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                AutoReplenishment = true,
-            }),
+            [EndpointFamily.LiveUrl] = PerHour(EndpointFamily.LiveUrl, limits.LiveUrlPerHour),
+            [EndpointFamily.MatchFetch] = InAnyHour(EndpointFamily.MatchFetch, limits.MatchFetchPerHour),
             [EndpointFamily.LiveQuery] = PerMinute(limits.LiveQueryPerMin),
             [EndpointFamily.Assets] = PerMinute(10),
             [EndpointFamily.Default] = PerMinute(limits.DefaultPerMin),
@@ -121,6 +111,48 @@ public sealed class RateLimiterRegistry : IDisposable
     }
 
     public RateLimiter Get(EndpointFamily family) => _limiters[family];
+
+    private readonly Dictionary<EndpointFamily, TimeSpan> _refill = new();
+
+    /// <summary>How long an hourly bucket takes to give a token back.</summary>
+    public TimeSpan Refill(EndpointFamily family) => _refill.TryGetValue(family, out var t) ? t : TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// A token back every 60/n minutes rather than all n at the top of the hour (1.0.6): spent in one bad minute, the
+    /// bucket used to stay empty for up to an hour, longer than a match.
+    /// </summary>
+    private RateLimiter PerHour(EndpointFamily family, int perHour)
+    {
+        int n = Math.Max(1, perHour);
+        _refill[family] = TimeSpan.FromMinutes(60.0 / n);
+        return new TokenBucketRateLimiter(new()
+        {
+            TokenLimit = n,
+            TokensPerPeriod = 1,
+            ReplenishmentPeriod = TimeSpan.FromMinutes(60.0 / n),
+            QueueLimit = 4,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            AutoReplenishment = true,
+        });
+    }
+
+    /// <summary>
+    /// At most <paramref name="perHour"/> in any 60 minutes (2.0.1), for an endpoint whose cap the API counts over a
+    /// rolling hour: a bucket that refills would let a burst and a refill land inside the same hour.
+    /// </summary>
+    private RateLimiter InAnyHour(EndpointFamily family, int perHour)
+    {
+        const int segments = 12;
+        _refill[family] = TimeSpan.FromMinutes(60.0 / segments);
+        return new SlidingWindowRateLimiter(new()
+        {
+            PermitLimit = Math.Max(1, perHour),
+            Window = TimeSpan.FromHours(1),
+            SegmentsPerWindow = segments,
+            QueueLimit = 0,
+            AutoReplenishment = true,
+        });
+    }
 
     /// <summary>Smooth bucket: the per-minute quota is spread over the minute (one token every 60/n seconds, burst of n/4).</summary>
     private static RateLimiter PerMinute(int perMinute)

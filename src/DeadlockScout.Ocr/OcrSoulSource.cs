@@ -79,14 +79,33 @@ public sealed class OcrSoulSource : ISoulSampleSource
         Interlocked.Exchange(ref _clockRead, 0);
         _lastTaught = null;
         _clockLoggedRejected = 0;
+        _passFailedLogged = false;
         while (!ct.IsCancellationRequested)
         {
             // Nothing is captured while OCR is switched off, or while the game is not on screen (the capture reports
             // unavailable then): those passes neither read nor count against health.
-            if (_enabled() && _capture.IsAvailable && await TryReadOnceAsync(ct).ConfigureAwait(false) is { } sample) yield return sample;
+            if (_enabled() && _capture.IsAvailable && await SafeReadOnceAsync(ct).ConfigureAwait(false) is { } sample) yield return sample;
             await Task.Delay(_interval, ct).ConfigureAwait(false);
         }
     }
+
+    /// <summary>
+    /// One pass that never ends the source (2.0.1): a frame the reader cannot take is a failed reading, logged once a
+    /// match, and the next pass reads again. Before, one such frame ended OCR for the rest of the match.
+    /// </summary>
+    private async Task<SoulSample?> SafeReadOnceAsync(CancellationToken ct)
+    {
+        try { return await TryReadOnceAsync(ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            _health.Record(_clock.UtcNow, false);
+            if (!_passFailedLogged) _log.LogWarning(ex, "OCR: a reading failed; OCR keeps reading (said once a match)");
+            _passFailedLogged = true;
+            return null;
+        }
+    }
+    private bool _passFailedLogged;
 
     /// <summary>Captures just the two regions and reads them; records health. Exposed for tests with fake engines.</summary>
     public async Task<SoulSample?> TryReadOnceAsync(CancellationToken ct)

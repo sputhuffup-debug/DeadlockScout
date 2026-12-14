@@ -50,8 +50,13 @@ public sealed class PostMatchService
         // Null (not processed yet) is never cached, so the next attempt asks again. The bulk check comes first: asking
         // the single-match endpoint for an unprocessed match spends its Steam fallback (3 an hour), which the first real
         // run used up within minutes.
+        // A processed match comes through the bulk call (2.0.1), which has its own, larger quota: the single-match call
+        // is kept for asking Steam, the only thing that needs it.
         var meta = await _cache.GetOrCreateAsync(CacheKeys.MatchMetadata(matchId), null,
-            async c => askSteam || await _api.MatchProcessedAsync(matchId, c).ConfigureAwait(false) ? await _api.MatchMetadataAsync(matchId, c).ConfigureAwait(false) : null,
+            async c => askSteam ? await _api.MatchMetadataAsync(matchId, c).ConfigureAwait(false)
+                : await _api.MatchProcessedAsync(matchId, c).ConfigureAwait(false)
+                    ? (await _api.MatchesAsync(new[] { matchId }, c).ConfigureAwait(false)).FirstOrDefault(m => m.MatchId == matchId)
+                    : null,
             staleWhileRevalidate: false, ct).ConfigureAwait(false);
         if (meta is null) return null;
         var mine = meta.Players.FirstOrDefault(p => p.AccountId == me);

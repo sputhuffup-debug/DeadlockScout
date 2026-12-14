@@ -49,17 +49,33 @@ public sealed class PersonalBenchmark : IPaceBenchmark
         var curve = await _cache.GetOrCreateAsync<PaceCurve?>(key, null, async c =>
         {
             var series = new List<IReadOnlyList<NetWorthPoint>>();
+            // The matches not cached yet in one bulk call (2.0.1): one call each went to the single-match endpoint, whose
+            // 3 an hour are for asking Steam, and spent them.
+            var metas = new Dictionary<long, MatchMetadata>();
+            var missing = new List<long>();
             foreach (var h in onHero)
             {
-                MatchMetadata? meta = null;
+                if (await _cache.GetAsync<MatchMetadata>(CacheKeys.MatchMetadata(h.MatchId), c).ConfigureAwait(false) is { } cached) metas[h.MatchId] = cached;
+                else missing.Add(h.MatchId);
+            }
+            if (missing.Count > 0)
+            {
                 try
                 {
-                    meta = await _cache.GetOrCreateAsync(CacheKeys.MatchMetadata(h.MatchId), null, cc => _api.MatchMetadataAsync(h.MatchId, cc), false, c).ConfigureAwait(false);
+                    foreach (var m in await _api.MatchesAsync(missing, c).ConfigureAwait(false))
+                    {
+                        metas[m.MatchId] = m;
+                        await _cache.SetAsync(CacheKeys.MatchMetadata(m.MatchId), m, null, c).ConfigureAwait(false);
+                    }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !c.IsCancellationRequested)
                 {
-                    continue; // one unavailable match (503, a long 429, a timeout) does not sink the curve
+                    // Unavailable now (503, a long 429, a timeout): the curve is built from what is cached, or tried next pass.
                 }
+            }
+            foreach (var h in onHero)
+            {
+                var meta = metas.GetValueOrDefault(h.MatchId);
                 var mine = meta?.Players.FirstOrDefault(p => p.AccountId == me);
                 if (mine is { NetWorthSeries.Count: >= 2 }) series.Add(mine.NetWorthSeries);
             }

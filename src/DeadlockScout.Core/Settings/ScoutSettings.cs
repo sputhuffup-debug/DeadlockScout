@@ -148,6 +148,11 @@ public sealed record RateLimitSettings
     public int AnalyticsPerMin { get; init; } = 60;
     /// <summary>The API allows 6 spectates per hour per IP; a match spectated in the last hour is served from its cache.</summary>
     public int LiveUrlPerHour { get; init; } = 4;
+    /// <summary>
+    /// One match's metadata (<c>/v1/matches/{id}/metadata</c>) allows 3 an hour per IP (the API's 429 says so, Dec 13);
+    /// it is the call that asks deadlock-api to fetch a match from Steam. Processed matches go through the bulk call.
+    /// </summary>
+    public int MatchFetchPerHour { get; init; } = 2;
     /// <summary>The hosted live query allows 20 per minute per IP; a match needs two long-lived streams.</summary>
     public int LiveQueryPerMin { get; init; } = 10;
     public int DefaultPerMin { get; init; } = 30;
