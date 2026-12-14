@@ -89,7 +89,7 @@ public class DiagnosticsTests
         using var client = new HttpClient(new DiagnosticsHandler(log) { InnerHandler = new Fixed(HttpStatusCode.ServiceUnavailable) });
         using var r = await client.GetAsync("https://api.deadlock-api.com/v1/matches/9/metadata?include_info=true");
         var f = log.Snapshot().Api.Single();
-        Assert.Equal(("Metadata", 1, 1), (f.Family, f.Attempts, f.Errors));
+        Assert.Equal(("MatchFetch", 1, 1), (f.Family, f.Attempts, f.Errors));
         Assert.Equal(("/v1/matches/9/metadata", 503), (log.Snapshot().Errors[0].Path, log.Snapshot().Errors[0].Status));
     }
 

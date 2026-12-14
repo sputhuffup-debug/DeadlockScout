@@ -32,7 +32,8 @@ public class HttpHandlerTests
     [InlineData("https://api.deadlock-api.com/v1/players/123/match-history", EndpointFamily.MatchHistory)]
     [InlineData("https://api.deadlock-api.com/v1/players/hero-stats?account_ids=1", EndpointFamily.HeroStats)]
     [InlineData("https://api.deadlock-api.com/v1/matches/5/live/url", EndpointFamily.LiveUrl)]
-    [InlineData("https://api.deadlock-api.com/v1/matches/5/metadata", EndpointFamily.Metadata)]
+    [InlineData("https://api.deadlock-api.com/v1/matches/5/metadata", EndpointFamily.MatchFetch)]
+    [InlineData("https://api.deadlock-api.com/v1/matches/metadata?match_ids=5,6", EndpointFamily.Metadata)]
     [InlineData("https://api.deadlock-api.com/v1/analytics/hero-stats", EndpointFamily.Analytics)]
     [InlineData("https://assets.deadlock-api.com/v2/heroes", EndpointFamily.Assets)]
     [InlineData("https://assets-bucket.deadlock-api.com/assets-api-res/images/upgrades/x.png", EndpointFamily.Assets)]
@@ -115,6 +116,22 @@ public class HttpHandlerTests
         var held = await Assert.ThrowsAsync<LocalRateLimitException>(() => limited.GetAsync("https://api.deadlock-api.com/v1/matches/1/live/url"));
         Assert.InRange(held.RetryAfter, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(61));
         Assert.Equal(1, ok.Calls);                                                           // nothing sent while held
+    }
+
+    [Fact]
+    public async Task One_match_metadata_is_held_to_its_hourly_cap_without_sending()
+    {
+        // Dec 13: the single-match call shared the bulk call's 10 a minute, and deadlock-api answered 429 ("limit 3,
+        // period 3600") nine times in an evening. Now at most 2 in any hour; the third is refused here, unsent.
+        var ok = new Scripted(() => Status(HttpStatusCode.OK), () => Status(HttpStatusCode.OK), () => Status(HttpStatusCode.OK));
+        using var limited = new HttpClient(new RateLimitedHandler(new RateLimitSettings()) { InnerHandler = ok });
+        Assert.Equal(HttpStatusCode.OK, (await limited.GetAsync("https://api.deadlock-api.com/v1/matches/1/metadata")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await limited.GetAsync("https://api.deadlock-api.com/v1/matches/2/metadata")).StatusCode);
+        var held = await Assert.ThrowsAsync<LocalRateLimitException>(() => limited.GetAsync("https://api.deadlock-api.com/v1/matches/3/metadata"));
+        Assert.Equal(EndpointFamily.MatchFetch, held.Family);
+        Assert.Equal(2, ok.Calls);
+        // The bulk call is not held by it.
+        Assert.Equal(HttpStatusCode.OK, (await limited.GetAsync("https://api.deadlock-api.com/v1/matches/metadata?match_ids=3")).StatusCode);
     }
 
     [Fact]
