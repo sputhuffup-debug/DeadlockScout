@@ -338,6 +338,41 @@ public class ApiClientTests
     }
 
     [Fact]
+    public async Task The_game_mode_is_read_when_the_api_writes_it_as_a_name()
+    {
+        // Dec 13, 2026: the bulk metadata call answered "game_mode": "StreetBrawl" (and "Normal"), not 4 and 1; read as
+        // a number it was null, and a Street Brawl game was scored as a standard one.
+        using var bulk = JsonDocument.Parse("[{\"match_id\": 7, \"game_mode\": \"StreetBrawl\", \"players\": [{\"account_id\": 1}]}," +
+                                            "{\"match_id\": 8, \"game_mode\": \"Normal\", \"players\": [{\"account_id\": 1}]}]");
+        var parsed = MetadataParser.ParseBulk(bulk.RootElement);
+        Assert.Equal(new int?[] { GameModes.StreetBrawl, GameModes.Normal }, parsed.Select(m => m.GameMode));
+
+        // The history's rows the same way, and a mode it does not know is null, never an exception.
+        var (client, router) = Make();
+        router.Respond = _ => Json("[{\"match_id\": 2, \"hero_id\": 1, \"start_time\": 1793405161, \"player_team\": 0, \"match_duration_s\": 712, \"player_match_outcome\": 1, \"game_mode\": \"StreetBrawl\"}," +
+                                   "{\"match_id\": 1, \"hero_id\": 1, \"start_time\": 1793300000, \"player_team\": 0, \"match_duration_s\": 2856, \"player_match_outcome\": 1, \"game_mode\": \"SomethingNew\"}]");
+        var rows = await client.MatchHistoryAsync(42, default);
+        Assert.True(rows[0].IsStreetBrawl);
+        Assert.Null(rows[1].GameMode);
+    }
+
+    [Fact]
+    public void Eight_players_is_street_brawl_whatever_the_mode_says()
+    {
+        var eight = Enumerable.Range(1, 8).Select(i => new MatchPlayer((uint)i, 1, i <= 4 ? Teams.Amber : Teams.Sapphire, 0, 0, 0, 0, null, null, Array.Empty<NetWorthPoint>())).ToList();
+        var twelve = Enumerable.Range(1, 12).Select(i => new MatchPlayer((uint)i, 1, i <= 6 ? Teams.Amber : Teams.Sapphire, 0, 0, 0, 0, null, null, Array.Empty<NetWorthPoint>())).ToList();
+        MatchMetadata Meta(int? mode, IReadOnlyList<MatchPlayer> players) => new(1, DateTimeOffset.UnixEpoch, TimeSpan.FromMinutes(15), 2, 0, 0, players, mode);
+        Assert.True(Meta(null, eight).IsStreetBrawl);
+        Assert.True(Meta(GameModes.Normal, eight).IsStreetBrawl);
+        Assert.True(Meta(GameModes.Normal, eight).ModeDisagrees);
+        Assert.False(Meta(null, twelve).IsStreetBrawl);
+        Assert.Equal(GameModes.Normal, Meta(null, twelve).Mode);
+        // A record missing players settles nothing: the API's mode stands.
+        Assert.Equal(GameModes.StreetBrawl, GameModes.Effective(GameModes.StreetBrawl, 6));
+        Assert.Null(GameModes.Effective(null, 6));
+    }
+
+    [Fact]
     public void Metadata_parser_survives_garbage()
     {
         using var doc = JsonDocument.Parse("{\"match_info\": {\"match_id\": \"7\", \"players\": [{\"account_id\": 1, \"stats\": {\"time_stamp_s\": [0, 60], \"net_worth\": [0]}}, 5]}}");

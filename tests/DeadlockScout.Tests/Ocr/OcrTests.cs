@@ -104,6 +104,30 @@ public class OcrTests
     }
 
     [Fact]
+    public async Task Street_brawl_is_not_read_and_the_warning_waits_for_the_mode()
+    {
+        // Dec 13: OCR read nothing in 16 Street Brawl matches (its HUD is not where the boxes are) and warned 45 s into
+        // each, before the roster said the match was a brawl.
+        bool? standard = null;
+        var capture = new FakeCapture();
+        var time = new TestClock(new DateTimeOffset(2026, 12, 13, 5, 33, 0, TimeSpan.Zero));
+        var src = new OcrSoulSource(capture, new Regions(), new FakeEngine(_ => "??"), time, interval: TimeSpan.FromMilliseconds(1),
+            standardMatch: () => standard);
+        var warnings = new List<string>();
+        src.ReadsFailing += warnings.Add;
+        for (int i = 0; i < 6; i++) { await src.TryReadOnceAsync(default); time.Advance(TimeSpan.FromSeconds(20)); }
+        Assert.Empty(warnings);                                    // two minutes unread, but the mode is not known yet
+
+        standard = false;                                          // the roster: Street Brawl
+        int asked = capture.Asked.Count;
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        try { await foreach (var _ in src.ReadAsync(new MatchContext(1, 0, 7, time.UtcNow), cts.Token)) { } }
+        catch (OperationCanceledException) { }
+        Assert.Equal(asked, capture.Asked.Count);                  // nothing captured
+        Assert.Empty(warnings);
+    }
+
+    [Fact]
     public async Task A_misread_clock_is_put_right_when_one_digit_is_off_and_drops_the_reading_otherwise()
     {
         // The Oct 31, 2026 match read the HUD clock "22:53" between 12:52 and 12:54: one digit off, so since 0.3.3 it is

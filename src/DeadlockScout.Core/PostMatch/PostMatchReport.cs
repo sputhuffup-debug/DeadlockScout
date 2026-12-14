@@ -76,7 +76,7 @@ public static class PostMatchReporter
             mine.Kills, mine.Deaths, mine.Assists, mine.NetWorth, rank, team.Count, pace, Lane(meta, mine), bracket,
             curve?.Provider, curve?.SampleSize ?? 0,
             goalCurve is null ? Array.Empty<PhaseResult>() : Phases.Of(mine.NetWorthSeries, meta.Duration, goalCurve),
-            goalCurve is null ? "" : goalRank, meta.GameMode, HistoryMath.Detail(meta, me));
+            goalCurve is null ? "" : goalRank, meta.Mode, HistoryMath.Detail(meta, me));
     }
 
     /// <summary>The enemies assigned to your lane, at <see cref="LaneMinute"/>; null without lane data or a series that long.</summary>

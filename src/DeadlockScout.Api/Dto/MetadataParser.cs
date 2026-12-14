@@ -67,7 +67,7 @@ public static class MetadataParser
             Int(m, "average_badge_team0"),
             Int(m, "average_badge_team1"),
             players,
-            NullableInt(m, "game_mode"));
+            Mode(m));
     }
 
     /// <summary>
@@ -281,6 +281,15 @@ public static class MetadataParser
             return at;
         return DateTimeOffset.FromUnixTimeSeconds(Long(m, "start_time"));
     }
+    /// <summary>game_mode as a number or, since mid-December 2026 in the bulk call, a name ("StreetBrawl").</summary>
+    private static int? Mode(JsonElement m)
+        => m.TryGetProperty("game_mode", out var v) ? v.ValueKind switch
+        {
+            JsonValueKind.Number => (int)AsLong(v),
+            JsonValueKind.String => GameModes.Parse(v.GetString()),
+            _ => null,
+        } : null;
+
     private static int? NullableInt(JsonElement e, string name)
         => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? (int)AsLong(v) : null;
 

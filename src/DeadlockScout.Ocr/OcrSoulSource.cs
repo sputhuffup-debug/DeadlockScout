@@ -29,8 +29,10 @@ public sealed class OcrSoulSource : ISoulSampleSource
     private int _clockLoggedRejected;
 
     public OcrSoulSource(IRegionCapture capture, IHudRegionMap regions, IOcrEngine engine, IClock clock,
-                         double minHealthy = 0.8, TimeSpan? interval = null, ILogger<OcrSoulSource>? log = null, Func<bool>? enabled = null)
+                         double minHealthy = 0.8, TimeSpan? interval = null, ILogger<OcrSoulSource>? log = null, Func<bool>? enabled = null,
+                         Func<bool?>? standardMatch = null)
     {
+        _standardMatch = standardMatch ?? (() => true);
         _enabled = enabled ?? (() => true);
         _capture = capture;
         _regions = regions;
@@ -60,6 +62,13 @@ public sealed class OcrSoulSource : ISoulSampleSource
     private int _readings, _soulsRead, _clockRead;
 
     private readonly OcrReadWatch _watch = new();
+    /// <summary>
+    /// Whether the match is a standard one: true, false (Street Brawl), or null while not known yet (2.0.1). Street Brawl's
+    /// HUD is not where the boxes were drawn, so OCR does not read it, and the "box not read" warning waits until the mode
+    /// is known: it came 45 s into every brawl, before the roster said what the match was.
+    /// </summary>
+    private readonly Func<bool?> _standardMatch;
+    private bool _brawlLogged;
     /// <summary>Raised once a match when a box has gone unread for <see cref="OcrReadWatch.After"/>: the warning to show.</summary>
     public event Action<string>? ReadsFailing;
 
@@ -80,11 +89,17 @@ public sealed class OcrSoulSource : ISoulSampleSource
         _lastTaught = null;
         _clockLoggedRejected = 0;
         _passFailedLogged = false;
+        _brawlLogged = false;
         while (!ct.IsCancellationRequested)
         {
             // Nothing is captured while OCR is switched off, or while the game is not on screen (the capture reports
             // unavailable then): those passes neither read nor count against health.
-            if (_enabled() && _capture.IsAvailable && await SafeReadOnceAsync(ct).ConfigureAwait(false) is { } sample) yield return sample;
+            if (_standardMatch() == false)
+            {
+                if (!_brawlLogged) _log.LogInformation("OCR: off for this match (Street Brawl); your pace comes from the broadcast");
+                _brawlLogged = true;
+            }
+            else if (_enabled() && _capture.IsAvailable && await SafeReadOnceAsync(ct).ConfigureAwait(false) is { } sample) yield return sample;
             await Task.Delay(_interval, ct).ConfigureAwait(false);
         }
     }
@@ -132,7 +147,7 @@ public sealed class OcrSoulSource : ISoulSampleSource
         Interlocked.Increment(ref _readings);
         if (souls.HasValue) Interlocked.Increment(ref _soulsRead);
         if (clock.HasValue) Interlocked.Increment(ref _clockRead);
-        if (_watch.Record(souls.HasValue, clock.HasValue, now) is { } warning)
+        if (_standardMatch() == true && _watch.Record(souls.HasValue, clock.HasValue, now) is { } warning)
         {
             _log.LogWarning("OCR: {Warning}", warning);
             ReadsFailing?.Invoke(warning);

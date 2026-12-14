@@ -66,4 +66,41 @@ public class GameScoreTests
         Assert.Equal(55, t.Average, 6);
         Assert.Equal(20, t.Trend!.Value, 6);
     }
+
+    [Fact]
+    public void A_game_no_standard_gate_fits_gets_no_score()
+    {
+        // Dec 13: a Street Brawl game (8 players, 2,189 souls a minute over 15:32) was scored 80 against a standard gate.
+        Assert.NotNull(GameScore.Of(Detail(600), Thirty, Gate(600), _ => 0));
+        Assert.Null(GameScore.Of(Detail(2189), Thirty, Gate(600), _ => 0));        // more souls a minute than any standard game
+        Assert.Null(GameScore.Of(Detail(1500), Thirty, Gate(500), _ => 0));        // +200% on the gate: the gate does not fit
+        var brawl = Detail(600) with
+        {
+            Team = Enumerable.Range(1, 4).Select(i => Player(i)).ToList(),
+            Enemies = Enumerable.Range(5, 4).Select(i => Player(i)).ToList(),
+        };
+        Assert.Null(GameScore.Of(brawl, Thirty, Gate(600), _ => 0));               // 4v4
+        Assert.Equal("Street Brawl (8 players)", GameSanity.NotComparable(null, brawl, Thirty, 18_000));
+        Assert.Equal("Street Brawl", GameSanity.NotComparable(GameModes.StreetBrawl, null, Thirty, 18_000));
+        Assert.Null(GameSanity.NotComparable(GameModes.Normal, null, Thirty, 18_000));
+    }
+
+    [Fact]
+    public void History_rows_take_their_mode_from_their_match_players()
+    {
+        var row = new MatchHistoryEntry(1, 13, DateTimeOffset.UnixEpoch, TimeSpan.FromMinutes(16), Teams.Amber, 2, 3, 11, 34_000, 1, null, null);
+        var history = new List<MatchHistoryEntry> { row, row with { MatchId = 2 } };
+        var brawl = Detail(600) with
+        {
+            MatchId = 1,
+            Team = Enumerable.Range(1, 4).Select(i => Player(i)).ToList(),
+            Enemies = Enumerable.Range(5, 4).Select(i => Player(i)).ToList(),
+        };
+        Assert.Equal(1, MatchHistoryService.CorrectModes(history, new Dictionary<long, MatchDetail> { [1] = brawl }));
+        Assert.True(history[0].IsStreetBrawl);
+        Assert.True(history[1].IsStandard);                                            // no detail: as the API said
+        Assert.Equal(0, MatchHistoryService.CorrectModes(history, new Dictionary<long, MatchDetail> { [1] = brawl })); // settled
+    }
+
+    private static HistoryPlayer Player(int i) => new((uint)i, 1, 0, 0, 0, 10_000, i == 1);
 }

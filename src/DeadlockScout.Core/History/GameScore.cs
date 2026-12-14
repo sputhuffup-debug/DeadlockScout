@@ -41,10 +41,15 @@ public static class GameScore
     {
         if (detail is null || gate is not { Points.Count: > 1 } || duration < SoulSourceStats.MinDuration) return null;
         var souls = HistoryMath.FromZero(detail.Souls ?? Array.Empty<NetWorthPoint>());
+        // Never a score for a game a standard gate does not fit (2.0.1): Street Brawl, or numbers no standard game has.
+        if (GameSanity.NotComparable(null, detail, duration, souls.Count > 0 ? souls[^1].NetWorth : 0) is not null) return null;
         var parts = new List<(string Name, double Delta, string Detail)>();
         if (souls.Count >= 2)
             foreach (var p in Phases.Of(souls, duration, gate))
+            {
+                if (GameSanity.Implausible(p.Delta)) return null;
                 if (p.Delta is { } d) parts.Add((Phases.Name(p.Phase), d, $"{p.Spm:0}/min against {p.ExpectedSpm:0}/min"));
+            }
         if (duration >= Targets.LaningEnd && detail.At10 is { } c && at10 is { TrooperKills: > 0 } r)
             parts.Add(("Troopers by 10:00", c.TrooperKills / r.TrooperKills - 1, $"{c.TrooperKills} against {r.TrooperKills:0}"));
         foreach (var f in FightStatsMath.Of(detail.Fight, duration, fight))
